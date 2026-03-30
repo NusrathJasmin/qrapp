@@ -1,0 +1,23 @@
+.buttonStyle {
+  border: 2px solid #7c3aed;
+  border-radius: 12px;
+  font-weight: 600;
+  width: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 20px;
+  background: #7c3aed;
+  color: #fff;
+  cursor: pointer;
+  font-family: "DM Sans", "Inter", system-ui, sans-serif;
+  transition: background 0.2s, border-color 0.2s, transform 0.1s;
+}
+.buttonStyle:hover {
+  background: #5b21b6;
+  border-color: #5b21b6;
+  color: #fff;
+  cursor: pointer;
+  transform: translateY(-1px);
+}
+

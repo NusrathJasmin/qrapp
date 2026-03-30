@@ -1,0 +1,62 @@
+/* input:focus {
+  border-color: yellow !important;
+} */
+
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.info-selection {
+  padding: 20px;
+}
+
+.sticky-div {
+  position: -webkit-sticky; /* For Safari */
+  position: sticky;
+  top: 0; /* Stick at the top of the viewport */
+  padding: 20px;
+  background-color: white;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  max-height: 100vh; /* Ensures it doesn't exceed screen height */
+  overflow-y: auto; /* Allows scrolling within the sticky div if content exceeds height */
+}
+
+.extra-content {
+  padding: 20px;
+}
+
+.main-header {
+  position: -webkit-sticky;
+  position: sticky;
+  top: 0;
+}
+.active {
+  position: fixed;
+  top: 0;
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Hide scrollbar for IE, Edge, and Firefox */
+.hide-scrollbar {
+  -ms-overflow-style: none; /* IE and Edge */
+  scrollbar-width: none; /* Firefox */
+}
+
+.main-div::after {
+  content: ""; /* Required to display the pseudo-element */
+  width: 160px; /* Width of the small div */
+  height: 18px; /* Height of the small div */
+  background-color: black; /* Color of the small div */
+  border-bottom-left-radius: 15px;
+  border-bottom-right-radius: 15px;
+  position: absolute; /* Position it absolutely */
+  top: -6px; /* Position it above the main div */
+  left: 50%; /* Center it horizontally */
+  transform: translateX(-50%); /* Adjust for the width to center it */
+  z-index: 10; /* Ensure it stays above the main div */
+}
