@@ -1,17 +1,9 @@
 import React, { useEffect, useMemo, useRef } from "react";
+import { computeFrameSlot, computeFramedQrTransform } from "./frameQrLayout";
 import { buildQrSvg } from "./qrSvgBuilder";
 import { extractSvgInner, extractSvgViewBox } from "./svgUtils";
 
-function computeFrameSlot(vb) {
-  return {
-    x: vb.w * 0.18,
-    y: vb.h * 0.18,
-    w: vb.w * 0.64,
-    h: vb.h * 0.64,
-  };
-}
-
-export default function QrPreviewSvg({ size, qrProps, frameSvgUrl }) {
+export default function QrPreviewSvg({ size, qrProps, frameSvgUrl, frameLayout }) {
   const rootSvgRef = useRef(null);
 
   const qrSvgString = useMemo(() => buildQrSvg({ size, ...qrProps }), [size, qrProps]);
@@ -31,13 +23,15 @@ export default function QrPreviewSvg({ size, qrProps, frameSvgUrl }) {
       const vb = extractSvgViewBox(frameText) || { x: 0, y: 0, w: size, h: size };
       const frameInner = extractSvgInner(frameText);
 
-      const slot = computeFrameSlot(vb);
+      const slot = computeFrameSlot(vb, frameLayout);
       const qrBase = 1000;
       const qrInner = extractSvgInner(buildQrSvg({ size: qrBase, ...qrProps }));
 
-      const scale = Math.min(slot.w / qrBase, slot.h / qrBase);
-      const tx = slot.x + (slot.w - qrBase * scale) / 2;
-      const ty = slot.y + (slot.h - qrBase * scale) / 2;
+      const { scale, tx, ty } = computeFramedQrTransform(
+        slot,
+        qrBase,
+        frameLayout?.frameQrScale
+      );
 
       rootSvg.setAttribute("viewBox", `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
       rootSvg.innerHTML = `
@@ -56,7 +50,7 @@ export default function QrPreviewSvg({ size, qrProps, frameSvgUrl }) {
         renderPlainQr();
       }
     })();
-  }, [frameSvgUrl, qrProps, qrSvgString, size]);
+  }, [frameSvgUrl, frameLayout, qrProps, qrSvgString, size]);
 
   const containerStyle = {
     width: size,

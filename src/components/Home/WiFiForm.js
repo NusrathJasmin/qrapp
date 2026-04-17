@@ -4,6 +4,7 @@ import Spinner from "../HelperComponents/spinner";
 import { authAxios } from "../../axiosInstance";
 import { toast } from "react-toastify";
 import ModernButton from "../ui/ModernButton";
+import { buildQrStylePayload } from "../../helpers/buildQrStylePayload";
 
 /** ZXing-style Wi‑Fi QR: escape \ ; , : in SSID/password */
 function escapeWifiQrValue(value) {
@@ -29,7 +30,6 @@ function WiFiForm() {
   const [wifiQRData, setWifiQRData] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false); // Modal state
   const [qrName, setQrName] = useState(""); // QR name input
-  const [isDynamic, setIsDynamic] = useState(false); // Dynamic checkbox
   const [waitingForAxios, setWaitingForAxios] = useState(false);
 
   // Generate WiFi QR data (raw WIFI:…;; string — not a URL)
@@ -49,19 +49,10 @@ function WiFiForm() {
     const dataToSend = {
         page: "WiFi",
         name: qrName,
-        qr_type: isDynamic ? "Dynamic" : "Static",
+        // WiFi flow: always save as Static
+        qr_type: "Static",
         short_url: wifiQRData,
-        style :{
-          dot_color: qrProps.color,
-          eye_color: qrProps.cornerSquareColor,
-          eye_ball_color: qrProps.cornerDotColor,
-          bg_color: qrProps.bgColor,
-          dot_type: qrProps.dotType,
-          eye_frame_type: qrProps.cornerSquareType,
-          eye_ball_type: qrProps.cornerDotType,
-          custom_css: "",
-          logo:qrProps.logo
-        }
+        style: buildQrStylePayload(qrProps),
       };
     
     
@@ -73,6 +64,12 @@ function WiFiForm() {
         console.log(res);
         toast.success("QR Saved")
         resetState()
+        setSsid("");
+        setPassword("");
+        setEncryption("WPA");
+        setWifiQRData("");
+        setQrName("");
+        updateQRProps("data", "");
         setWaitingForAxios(false)
         setIsModalOpen(false); 
       })
@@ -263,16 +260,6 @@ function WiFiForm() {
                     onChange={(e) => setQrName(e.target.value)}
                   />
                 </div>
-
-                <label className="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    className="rounded border-slate-300 text-violet-600 focus:ring-violet-400"
-                    checked={isDynamic}
-                    onChange={(e) => setIsDynamic(e.target.checked)}
-                  />
-                  <span>Make this WiFi QR dynamic (editable and trackable)</span>
-                </label>
               </div>
 
               <div className="qr-save-actions mt-5">

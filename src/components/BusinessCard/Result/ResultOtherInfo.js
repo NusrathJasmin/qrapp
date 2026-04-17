@@ -6,13 +6,19 @@ function ResultOtherInfo({ otherInfoName }) {
   const { items } = useContext(FormContext);
   const { tempData } = useContext(TemplateContext);
   const OtherItem = items.find((item) => item.name === otherInfoName);
+  if (!OtherItem?.isEnabled) return null;
 
   if (tempData?.id === "08") {
     return (
       <div className="w-full py-1 flex items-center justify-center">
         <span
-          className={`text-[13px] font-bold ${tempData.fonts.className} ${tempData.fonts.size}`}
-          style={{ color: tempData.colors.primaryTextColor }}
+          className={`w-full min-w-0 text-center text-[13px] font-bold ${tempData.fonts.className} ${tempData.fonts.size}`}
+          style={{
+            color: tempData.colors.primaryTextColor,
+            whiteSpace: "normal",
+            overflowWrap: "anywhere",
+            wordBreak: "break-word",
+          }}
         >
           {OtherItem?.fields?.title || "Achievement"}
         </span>
@@ -33,15 +39,23 @@ function ResultOtherInfo({ otherInfoName }) {
         }}
       >
         <h2
-          className={`font-bold text-lg ${tempData.fonts.className} ${tempData.fonts.size}`}
-          style={{ color: tempData.colors.primaryTextColor }}
+          className={`w-full min-w-0 text-center font-bold text-lg ${tempData.fonts.className} ${tempData.fonts.size}`}
+          style={{
+            color: tempData.colors.primaryTextColor,
+            whiteSpace: "normal",
+            overflowWrap: "anywhere",
+            wordBreak: "break-word",
+          }}
         >
           {OtherItem.fields.title}
         </h2>
         <p
+          className={`w-full min-w-0 text-center ${tempData.fonts.className} ${tempData.fonts.size}`}
           style={{
             color: tempData.colors.secondaryTextColor,
-            maxWidth: "100%",
+            whiteSpace: "normal",
+            overflowWrap: "anywhere",
+            wordBreak: "break-word",
           }}
         >
           {OtherItem.fields.description}
@@ -58,8 +72,12 @@ function ResultOtherInfo({ otherInfoName }) {
                       : tempData.card.primaryColor,
                 }}
               >
-                <td className="px-4 py-2 text-left">{info.key}</td>
-                <td className="px-4 py-2 text-left">{info.value}</td>
+                <td className="px-4 py-2 text-left break-words [overflow-wrap:anywhere]">
+                  {info.key}
+                </td>
+                <td className="px-4 py-2 text-left break-words [overflow-wrap:anywhere]">
+                  {info.value}
+                </td>
               </tr>
             ))}
           </tbody>

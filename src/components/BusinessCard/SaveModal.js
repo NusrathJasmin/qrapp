@@ -8,6 +8,7 @@ import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom"
 import Spinner from "../HelperComponents/spinner";
 import TemplateContext from "../../Context/TemplateContext";
 import DashboardSettingsContext from "../../Context/DashboardSettingsContext";
+import { buildQrStylePayload } from "../../helpers/buildQrStylePayload";
 
 const modalStyle = {
   position: "absolute",
@@ -50,18 +51,70 @@ const SaveUrlModal = ({ isOpen, onClose }) => {
 
   const prefix = "89.167.102.77:3000/pages/";
 
+  const isValidHttpUrl = (raw) => {
+    const value = String(raw || "").trim();
+    if (!value) return false;
+    try {
+      const parsed = new URL(value);
+      return parsed.protocol === "http:" || parsed.protocol === "https:";
+    } catch {
+      return false;
+    }
+  };
+
+  const validateButtonAndVideoUrls = () => {
+    const buttonItem = items.find((item) => item.type === "Button");
+    if (buttonItem?.isEnabled) {
+      const buttonUrl = buttonItem?.fields?.link;
+      if (!isValidHttpUrl(buttonUrl)) {
+        toast.error("Please enter a valid Button URL (http/https).");
+        return false;
+      }
+    }
+
+    const videoItem = items.find((item) => item.type === "Video");
+    if (videoItem?.isEnabled) {
+      const videoUrl = videoItem?.fields?.url;
+      if (!isValidHttpUrl(videoUrl)) {
+        toast.error("Please enter a valid Video URL (http/https).");
+        return false;
+      }
+    }
+
+    return true;
+  };
+
+  const validatePdfGalleryInputs = () => {
+    const pdfItem = items.find((item) => item.type === "PDF Gallery");
+    if (!pdfItem?.isEnabled) return true;
+
+    const list = Array.isArray(pdfItem?.pdfList) ? pdfItem.pdfList : [];
+    if (!list.length) {
+      toast.error("Please add at least one PDF item.");
+      return false;
+    }
+
+    for (let i = 0; i < list.length; i += 1) {
+      const row = list[i] || {};
+      const hasFile = Boolean(String(row?.pdf_file || "").trim());
+      const link = String(row?.pdfLink || "").trim();
+      const hasUrl = Boolean(link);
+
+      if (!hasFile && !hasUrl) {
+        toast.error(`PDF item ${i + 1}: upload a file or enter a URL.`);
+        return false;
+      }
+      if (hasUrl && !isValidHttpUrl(link)) {
+        toast.error(`PDF item ${i + 1}: enter a valid PDF URL (http/https).`);
+        return false;
+      }
+    }
+
+    return true;
+  };
+
   const dataToSend = () => {
-    const style = {
-      dot_color: qrProps.color,
-      eye_color: qrProps.cornerSquareColor,
-      eye_ball_color: qrProps.cornerDotColor,
-      bg_color: qrProps.bgColor,
-      dot_type: qrProps.dotType,
-      eye_frame_type: qrProps.cornerSquareType,
-      eye_ball_type: qrProps.cornerDotType,
-      custom_css: "",
-      ...(qrProps.logo ? { logo: qrProps.logo } : {}),
-    };
+    const style = buildQrStylePayload(qrProps);
 
     //data
     const data = {
@@ -131,17 +184,7 @@ const SaveUrlModal = ({ isOpen, onClose }) => {
   };
 
   const EditedDta = () => {
-    const style = {
-      dot_color: qrProps.color,
-      eye_color: qrProps.cornerSquareColor,
-      eye_ball_color: qrProps.cornerDotColor,
-      bg_color: qrProps.bgColor,
-      dot_type: qrProps.dotType,
-      eye_frame_type: qrProps.cornerSquareType,
-      eye_ball_type: qrProps.cornerDotType,
-      custom_css: "",
-      ...(qrProps.logo ? { logo: qrProps.logo } : {}),
-    };
+    const style = buildQrStylePayload(qrProps);
 
     // data to send
     const data = {
@@ -293,6 +336,7 @@ const SaveUrlModal = ({ isOpen, onClose }) => {
 
     if (itemIndex !== -1) {
       const imageItem = items[itemIndex];
+      const about = imageItem?.about || {};
       const images = imageItem.fields.aboutImages.map((img, index) => ({
         photo: img.image,
         order: index + 1,
@@ -300,16 +344,16 @@ const SaveUrlModal = ({ isOpen, onClose }) => {
 
       const result = {
         enable_component: imageItem.isEnabled,
-        enable_title_and_desc: "True",
-        title: "test title",
+        enable_title_and_desc: about?.enableAbout ? "True" : "False",
+        title: String(about?.title || ""),
         enable_title_bold: "True",
         enable_title_italics: "True",
         title_text_allignment: "Left",
-        desc: "test",
+        desc: String(about?.description || ""),
         enable_desc_bold: "True",
         enable_desc_italics: "True",
         desc_text_allignment: "Left",
-        show_card_background: "True",
+        show_card_background: imageItem?.show_card_background ?? true,
         order: itemIndex,
         photo_image: images,
       };
@@ -402,7 +446,7 @@ const SaveUrlModal = ({ isOpen, onClose }) => {
       const formItem = items[itemIndex];
       const result = {
         enable_component: formItem.isEnabled,
-        form_name: formItem.fields.formName,
+        form_name: String(formItem?.fields?.formName || "").trim().slice(0, 30),
         form_type: "Inline",
         allow_to_dismiss_form: "True",
         form_size: "Full Screen",
@@ -425,7 +469,7 @@ const SaveUrlModal = ({ isOpen, onClose }) => {
             button_label: "Continue",
             order: 1,
             form_fields_section: formItem.fields.entries.map((entry) => ({
-              field_name: entry.name,
+              field_name: String(entry?.name || "").trim().slice(0, 50),
               field_type: entry.type,
               is_required: entry.required,
               error_message: "Required",
@@ -554,11 +598,21 @@ const SaveUrlModal = ({ isOpen, onClose }) => {
     if (itemIndex !== -1) {
       const pdfItem = items[itemIndex];
       const pdflist = pdfItem.pdfList.map((pdf, index) => {
+        const sourceMediaAsset = pdf?.source_media_asset;
+        const pdfUrl = String(pdf?.pdfLink || pdf?.pdf_url || "").trim();
+        const uploadedValue = String(pdf?.pdf_file || "").trim();
+
         return {
           title: pdf.pdfTitle,
           subtitle: pdf.subTitle,
-          pdf_url: pdf.pdfLink,
-          pdf_file: pdf.pdf_file,
+          ...(sourceMediaAsset != null && sourceMediaAsset !== ""
+            ? { source_media_asset: sourceMediaAsset }
+            : {}),
+          ...(
+            sourceMediaAsset == null || sourceMediaAsset === ""
+              ? { pdf_url: pdfUrl || uploadedValue }
+              : {}
+          ),
           order: index + 1,
         };
       });
@@ -635,6 +689,7 @@ const SaveUrlModal = ({ isOpen, onClose }) => {
     }
 
     if (!edit) {
+      if (!validateButtonAndVideoUrls() || !validatePdfGalleryInputs()) return;
       if (!pathEnd) {
         toast.error("Provide a valid name for page");
       } else {
@@ -661,6 +716,7 @@ const SaveUrlModal = ({ isOpen, onClose }) => {
           });
       }
     } else {
+      if (!validateButtonAndVideoUrls() || !validatePdfGalleryInputs()) return;
       const data = EditedDta();
       setWaitingForAxios(true);
       authAxios
@@ -690,21 +746,24 @@ const SaveUrlModal = ({ isOpen, onClose }) => {
   };
   
   const cardClass =
-    "bg-white rounded-2xl border border-slate-200/70 shadow-xl p-6 md:p-8";
+    "bg-white rounded-3xl border border-slate-200/80 shadow-[0_20px_60px_rgba(15,23,42,0.18)] p-5 md:p-7";
   const titleClass = "text-lg font-semibold text-slate-900 tracking-tight";
   const inputClass =
     "w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-violet-400/70 focus:border-violet-400 transition-colors";
   const btnCancelClass =
-    "rounded-xl border border-violet-300 px-4 py-2.5 text-sm font-medium text-violet-700 hover:bg-violet-50 focus:outline-none focus:ring-2 focus:ring-violet-400/70 transition-colors";
+    "w-full sm:w-auto inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-slate-300 transition-colors";
   const btnSaveClass =
-    "rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-violet-700 focus:outline-none focus:ring-2 focus:ring-violet-400/70 focus:ring-offset-1 transition-colors disabled:opacity-70";
+    "w-full sm:w-auto min-w-[120px] inline-flex items-center justify-center rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-violet-700 focus:outline-none focus:ring-2 focus:ring-violet-400/70 focus:ring-offset-1 transition-colors disabled:opacity-60 disabled:cursor-not-allowed";
 
   if (edit) {
     return (
       <Modal open={isOpen} onClose={onClose} aria-labelledby="edit-blank-modal">
         <Box sx={modalStyle} className={cardClass}>
           <h2 className={titleClass}>Save Changes!</h2>
-          <div className="mt-6 flex justify-end gap-3">
+          <p className="text-sm text-slate-500 mt-2">
+            Apply your latest Digital Business Card updates.
+          </p>
+          <div className="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
             <button type="button" className={btnCancelClass} onClick={onClose}>
               Cancel
             </button>
@@ -742,6 +801,7 @@ const SaveUrlModal = ({ isOpen, onClose }) => {
             <input
               type="text"
               placeholder="QR name"
+              value={qrName}
               onChange={(e) => setQrName(e.target.value)}
               className={`${inputClass} mt-3 mb-4`}
             />
@@ -762,7 +822,7 @@ const SaveUrlModal = ({ isOpen, onClose }) => {
             </p>
           </>
         )}
-        <div className="flex justify-end gap-3">
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
           <button type="button" className={btnCancelClass} onClick={onClose}>
             Cancel
           </button>

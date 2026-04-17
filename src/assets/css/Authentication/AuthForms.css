@@ -245,6 +245,13 @@
 .auth-form-wrap--register {
   max-height: 70vh;
   overflow-y: auto;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.auth-form-wrap--register::-webkit-scrollbar {
+  width: 0;
+  height: 0;
 }
 
 .auth-form-field--checkbox {

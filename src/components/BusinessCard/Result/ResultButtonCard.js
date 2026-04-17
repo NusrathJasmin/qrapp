@@ -12,7 +12,7 @@ function ResultButtonCard({ btnName }) {
     BtnItem?.isEnabled && (
       <div className="w-full py-4">
         <div
-          className=" flex items-center justify-center flex-col  p-2 gap-3"
+          className="flex items-center justify-center flex-col p-2 gap-3"
           style={{
             backgroundColor: BtnItem?.show_card_background
               ? tempData.card.primaryColor
@@ -22,27 +22,31 @@ function ResultButtonCard({ btnName }) {
           }}
         >
           <h3
-            className={`font-bold text-lg ${tempData.fonts.className} ${tempData.fonts.size}`}
+            className={`w-full min-w-0 font-bold text-lg text-center ${tempData.fonts.className} ${tempData.fonts.size}`}
             style={{
               color: tempData.colors.primaryTextColor,
-              maxWidth: "100% ",
               paddingInline: "20px",
+              whiteSpace: "normal",
+              overflowWrap: "anywhere",
+              wordBreak: "break-word",
             }}
           >
             {BtnItem.fields.title}
           </h3>
           <p
-            className="text-slate-500"
+            className={`w-full min-w-0 text-center ${tempData.fonts.className} ${tempData.fonts.size}`}
             style={{
               color: tempData.colors.secondaryTextColor,
-              maxWidth: "100% ",
               paddingInline: "20px",
+              whiteSpace: "normal",
+              overflowWrap: "anywhere",
+              wordBreak: "break-word",
             }}
           >
             {BtnItem.fields.description}
           </p>
           <button
-            className="bg-black px-10 py-2 rounded-3xl text-white"
+            className="max-w-full bg-black px-10 py-2 rounded-3xl text-white whitespace-normal break-words [overflow-wrap:anywhere]"
             onClick={() => window.open(BtnItem.link, "_blank")}
           >
             {BtnItem.fields.label}

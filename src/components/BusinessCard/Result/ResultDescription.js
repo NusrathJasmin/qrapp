@@ -6,12 +6,13 @@ function ResultDescription({ desName }) {
   const { items } = useContext(FormContext);
   const des = items.find((item) => item.name === desName);
   const { tempData } = useContext(TemplateContext);
+  if (!des?.isEnabled) return null;
 
   return (
-    des.isEnabled && (
+    (
       <div className="w-full py-4">
         <div
-          className=" flex justify-center flex-col p-2 gap-3 px-4"
+          className="flex justify-center flex-col p-2 gap-3 px-4"
           style={{
             backgroundColor: des?.show_card_background
               ? tempData.card.primaryColor
@@ -21,14 +22,24 @@ function ResultDescription({ desName }) {
           }}
         >
           <h3
-            className={`font-bold text-lg ${tempData.fonts.className} ${tempData.fonts.size}`}
-            style={{ color: tempData.colors.primaryTextColor }}
+            className={`w-full min-w-0 font-bold text-lg ${tempData.fonts.className} ${tempData.fonts.size}`}
+            style={{
+              color: tempData.colors.primaryTextColor,
+              whiteSpace: "normal",
+              overflowWrap: "anywhere",
+              wordBreak: "break-word",
+            }}
           >
             {des.fields.title}
           </h3>
           <p
-            className="text-slate-500"
-            style={{ color: tempData.colors.secondaryTextColor }}
+            className={`w-full min-w-0 ${tempData.fonts.className} ${tempData.fonts.size}`}
+            style={{
+              color: tempData.colors.secondaryTextColor,
+              whiteSpace: "normal",
+              overflowWrap: "anywhere",
+              wordBreak: "break-word",
+            }}
           >
             {des.fields.description}
           </p>

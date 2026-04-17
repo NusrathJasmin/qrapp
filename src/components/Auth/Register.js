@@ -40,14 +40,14 @@ const Register = ({ email, setAction }) => {
     { id: "reg-address", name: "address", label: "Address", type: "text", required: true },
     { id: "reg-country", name: "country", label: "Country", type: "text", required: true },
     { id: "reg-industry", name: "industry", label: "Industry", type: "text", required: true },
-    {
-      id: "reg-password",
-      name: "password",
-      label: "Password",
-      type: "password",
-      required: true,
-      rules: { required: "Password is required", minLength: { value: 6, message: "At least 6 characters" } },
-    },
+    // {
+    //   id: "reg-password",
+    //   name: "password",
+    //   label: "Password",
+    //   type: "password",
+    //   required: true,
+    //   rules: { required: "Password is required", minLength: { value: 6, message: "At least 6 characters" } },
+    // },
   ];
 
   return (
@@ -61,7 +61,7 @@ const Register = ({ email, setAction }) => {
         </p>
         <h2 className="auth-form-title">Company details</h2>
       </div>
-      <form onSubmit={handleSubmit(onSubmit)} className="auth-form" noValidate>
+      <form onSubmit={handleSubmit(onSubmit)} className="auth-form " noValidate>
         {fields.map((f) => (
           <div key={f.name} className="auth-form-field">
             <label htmlFor={f.id}>{f.label}</label>

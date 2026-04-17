@@ -43,11 +43,27 @@ function AddUserModal({ open, onClose, onSuccess }) {
         onClose?.();
       })
       .catch((err) => {
-        const message =
-          err.response?.data?.detail ||
-          err.response?.data?.message ||
+        const responseData = err.response?.data;
+        const status = err.response?.status;
+
+        let message =
+          responseData?.detail ||
+          responseData?.message ||
           err.message ||
           "Failed to invite user.";
+
+        if (status === 400 && responseData && typeof responseData === "object") {
+          const fieldMessages = Object.values(responseData).flatMap((value) => {
+            if (Array.isArray(value)) return value;
+            if (typeof value === "string") return [value];
+            return [];
+          });
+
+          if (fieldMessages.length > 0) {
+            message = fieldMessages[0];
+          }
+        }
+
         toast.error(message);
       });
   };

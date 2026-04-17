@@ -5,11 +5,13 @@ import scanQr from "../../assets/images/svg/scanQr.svg";
 import Spinner from "../../components/HelperComponents/spinner";
 
 
-function OverView() {
+function OverView({id=null}) {
+  console.log(id);
   const [value, setValue] = useState("");
   useEffect(() => {
+    const apiUrl = Number(id) ? `/api/qrcode_contact_app/dashboard_qr_overview?id=${id}` : "/api/qrcode_contact_app/dashboard_qr_overview";
     authAxios
-      .get("/api/qrcode_contact_app/dashboard_qr_overview")
+      .get(apiUrl)
       .then((res) => {
         console.log(res);
         setValue(res.data);

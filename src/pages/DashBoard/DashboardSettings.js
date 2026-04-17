@@ -53,6 +53,12 @@ function DashboardSettings() {
     const data = "https://qrapp.local/preview";
     return {
       frameSvgUrl: defaultQrProps.frameSvgUrl || "",
+      frameLayout: {
+        frameQrInsetRatio: defaultQrProps.frameQrInsetRatio,
+        frameQrOffsetX: defaultQrProps.frameQrOffsetX,
+        frameQrOffsetY: defaultQrProps.frameQrOffsetY,
+        frameQrScale: defaultQrProps.frameQrScale,
+      },
       qrProps: {
         data,
         dotColor: defaultQrProps.color,
@@ -222,6 +228,7 @@ function DashboardSettings() {
                     size={160}
                     frameSvgUrl={defaultQrPreview.frameSvgUrl}
                     qrProps={defaultQrPreview.qrProps}
+                    frameLayout={defaultQrPreview.frameLayout}
                   />
                 </div>
               ) : (

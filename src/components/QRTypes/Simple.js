@@ -25,7 +25,24 @@ const SimpleQRCodeGenerator = ({ size = 260 }) => {
     qrOutlineDasharray,
     qrOutlineRound,
     frameSvgUrl,
+    frameQrInsetRatio,
+    frameQrOffsetX,
+    frameQrOffsetY,
+    frameQrScale,
+    qrPreviewSize,
   } = { ...qrProps };
+
+  const frameLayout = useMemo(
+    () => ({
+      frameQrInsetRatio,
+      frameQrOffsetX,
+      frameQrOffsetY,
+      frameQrScale,
+    }),
+    [frameQrInsetRatio, frameQrOffsetX, frameQrOffsetY, frameQrScale]
+  );
+
+  const previewSize = typeof qrPreviewSize === "number" ? qrPreviewSize : size;
 
   const effectiveQrProps = useMemo(
     () => ({
@@ -71,17 +88,19 @@ const SimpleQRCodeGenerator = ({ size = 260 }) => {
   useQrDownload({
     download,
     setDownload,
-    size: downloadSize || size,
+    size: downloadSize || previewSize,
     qrProps: effectiveQrProps,
     frameSvgUrl,
+    frameLayout,
     format: downloadFormat,
   });
 
   return (
     <QrPreviewSvg
-      size={size}
+      size={previewSize}
       frameSvgUrl={frameSvgUrl}
       qrProps={effectiveQrProps}
+      frameLayout={frameLayout}
     />
   );
 };

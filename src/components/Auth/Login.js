@@ -8,24 +8,40 @@ import AuthContext from "../../Context/AuthContext";
 import { updateToken } from "../../axiosInstance";
 import Cookies from "js-cookie";
 import { toast } from "react-toastify";
-import PasswordInput from "../PasswordInput";
 import "../../assets/css/Authentication/AuthForms.css";
+
+const SEND_OTP_ENDPOINT = "users_api/send_login_otp";
+const VERIFY_OTP_ENDPOINT = "users_api/login";
+
+const OTP_LENGTH = 6;
 
 const LoginForm = ({ setAction }) => {
   const navigate = useNavigate();
   const { setUser, setUserData, setLoggedIn, userData } = useContext(AuthContext);
   const [waitingForAxios, setWaitingForAxios] = useState(false);
+  const [otpRequested, setOtpRequested] = useState(false);
   const emailInputRef = useRef(null);
-  const passwordInputRef = useRef(null);
+  const otpInputRef = useRef(null);
 
   const {
     register,
     handleSubmit,
+    trigger,
+    getValues,
     formState: { errors },
   } = useForm();
 
-  const { ref: emailRef, ...emailRegister } = register("username", { required: "Email is required" });
-  const { ref: passwordRef, ...passwordRegister } = register("password", { required: "Password is required" });
+  const { ref: emailRef, ...emailRegister } = register("username", {
+    required: "Email is required",
+  });
+  const { ref: otpRef, ...otpRegister } = register("otp", {
+    validate: (value) => {
+      if (!otpRequested) return true;
+      if (!value) return "OTP is required";
+      if (value.length !== OTP_LENGTH) return `OTP must be ${OTP_LENGTH} digits`;
+      return true;
+    },
+  });
 
   useEffect(() => {
     if (userData !== null) {
@@ -37,43 +53,67 @@ const LoginForm = ({ setAction }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userData]);
 
-  const onSubmit = (data) => {
-    const dataToBeSend = { password: data.password, email: data.username };
+  const handleLoginSuccess = (response) => {
+    const tenant = response.data?.tenants?.[0];
+    Cookies.set("tenant", tenant);
+    if (response.status >= 200 && response.status < 300) {
+      setUser(response.data.user?.email);
+      setUserData(response.data.user);
+      setLoggedIn(true);
+      const authToken =
+        response.data?.token ??
+        response.data?.access ??
+        response.data?.access_token ??
+        Cookies.get("token");
+      if (authToken) {
+        Cookies.set("token", authToken);
+        updateToken(authToken, tenant);
+      } else {
+        updateToken(Cookies.get("token"), tenant);
+      }
+      navigate("/home");
+    }
+  };
+
+  const handleSendOtp = async () => {
+    const isEmailValid = await trigger("username");
+    if (!isEmailValid) return;
+    const email = getValues("username");
     setWaitingForAxios(true);
-    publicAxios
-      .post("users_api/login", dataToBeSend)
-      .then((response) => {
-        const tenant = response.data?.tenants?.[0];
-        Cookies.set("tenant", tenant);
-        if (response.statusText === "OK") {
-          setUser(response.data.user.email);
-          setUserData(response.data.user);
-          setLoggedIn(true);
-          setWaitingForAxios(false);
-          // When publicAxios has withCredentials: false, the browser may not store
-          // Set-Cookie from login response. Use token from response body when present.
-          const authToken =
-            response.data?.token ??
-            response.data?.access ??
-            response.data?.access_token ??
-            Cookies.get("token");
-          if (authToken) {
-            Cookies.set("token", authToken);
-            updateToken(authToken, tenant);
-          } else {
-            updateToken(Cookies.get("token"), tenant);
-          }
-          navigate("/home");
-        }
-      })
-      .catch((error) => {
-        setWaitingForAxios(false);
-        const errorMessage =
-          error.response?.status === 403
-            ? error?.response?.data?.detail
-            : "Error occurred, please check your connection and try again!";
-        toast.error(errorMessage);
-      });
+    try {
+      await publicAxios.post(SEND_OTP_ENDPOINT, { email });
+      setOtpRequested(true);
+      toast.success("OTP sent to your email");
+    } catch (error) {
+      const errorMessage =
+        error.response?.status === 403
+          ? error?.response?.data?.detail
+          : error?.response?.data?.error || "Unable to send OTP. Please try again.";
+      toast.error(errorMessage);
+    } finally {
+      setWaitingForAxios(false);
+    }
+  };
+
+  const onSubmit = async (data) => {
+    if (!otpRequested) {
+      await handleSendOtp();
+      return;
+    }
+    const dataToBeSend = { otp: data.otp, email: data.username };
+    setWaitingForAxios(true);
+    try {
+      const response = await publicAxios.post(VERIFY_OTP_ENDPOINT, dataToBeSend);
+      handleLoginSuccess(response);
+    } catch (error) {
+      const errorMessage =
+        error.response?.status === 403
+          ? error?.response?.data?.detail
+          : error?.response?.data?.error || "Invalid OTP or login failed.";
+      toast.error(errorMessage);
+    } finally {
+      setWaitingForAxios(false);
+    }
   };
 
   return (
@@ -106,26 +146,44 @@ const LoginForm = ({ setAction }) => {
             <span className="auth-form-error">{errors.username.message}</span>
           )}
         </div>
-        <div className="auth-form-field">
-          <label htmlFor="login-password" onClick={() => passwordInputRef.current?.focus()}>Password</label>
-          <PasswordInput
-            id="login-password"
-            autoComplete="current-password"
-            className="auth-form-input-native"
-            tabIndex={0}
-            ref={(el) => {
-              passwordInputRef.current = el;
-              passwordRef(el);
-            }}
-            {...passwordRegister}
-          />
-          {errors.password && (
-            <span className="auth-form-error">{errors.password.message}</span>
-          )}
-        </div>
+        {otpRequested && (
+          <div className="auth-form-field">
+            <label htmlFor="login-otp" onClick={() => otpInputRef.current?.focus()}>
+              OTP
+            </label>
+            <input
+              id="login-otp"
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              maxLength={OTP_LENGTH}
+              autoComplete="one-time-code"
+              className="auth-form-input-native"
+              tabIndex={0}
+              ref={(el) => {
+                otpInputRef.current = el;
+                otpRef(el);
+              }}
+              {...otpRegister}
+            />
+            {errors.otp && (
+              <span className="auth-form-error">{errors.otp.message}</span>
+            )}
+          </div>
+        )}
         <button type="submit" className="auth-form-submit" disabled={waitingForAxios}>
-          {waitingForAxios ? <Spinner /> : "Log in"}
+          {waitingForAxios ? <Spinner /> : otpRequested ? "Verify OTP" : "Send OTP"}
         </button>
+        {otpRequested && (
+          <button
+            type="button"
+            className="auth-form-link-text"
+            onClick={handleSendOtp}
+            disabled={waitingForAxios}
+          >
+            Resend OTP
+          </button>
+        )}
       </form>
       <button
         type="button"

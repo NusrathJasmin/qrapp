@@ -7,14 +7,15 @@ import reportWebVitals from "./reportWebVitals";
 import { AuthContextProvider } from "./Context/AuthContext";
 import { BrowserRouter as Router } from "react-router-dom";
 import "leaflet/dist/leaflet.css";
+import store from "./Store";
 
 
 const children = (
-  // <Provider store={store}>
-  <Router>
-    <App />
-  </Router>
-  // </Provider>
+  <Provider store={store}>
+    <Router>
+      <App />
+    </Router>
+  </Provider>
 );
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(children);

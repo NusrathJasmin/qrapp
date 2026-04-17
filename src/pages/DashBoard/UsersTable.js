@@ -148,7 +148,7 @@ function mapUserFromApi(row) {
   };
 }
 
-function UsersTable({ tableRef: tableRefProp, onRemove }) {
+function UsersTable({ tableRef: tableRefProp, onRemove, onRowClick }) {
   const internalRef = useRef(null);
   const tableRef = tableRefProp ?? internalRef;
   const [patchingId, setPatchingId] = useState(null);
@@ -251,6 +251,12 @@ function UsersTable({ tableRef: tableRefProp, onRemove }) {
             headerStyle: headerStyles(),
             rowStyle: rowStyles(),
             debounceInterval: 400,
+          }}
+          onRowClick={(event, rowData) => {
+            console.log(rowData);
+            if (typeof onRowClick === "function") {
+              onRowClick(rowData);
+            }
           }}
           actions={
             typeof onRemove === "function"

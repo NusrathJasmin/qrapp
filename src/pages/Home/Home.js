@@ -9,7 +9,7 @@ function Home() {
       <DashBoardHeader />
       <div className="h-px w-full bg-violet-100" />
       <main className="flex-1 px-4 md:px-6 py-4 md:py-6 min-h-0">
-        <div className="max-w-screen-2xl mx-auto w-full">
+        <div className="max-w-screen-2xl mx-auto w-full min-w-0">
           <HomeContent />
         </div>
       </main>

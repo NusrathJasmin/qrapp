@@ -7,13 +7,14 @@ function ResultRating() {
   const { items } = useContext(FormContext);
   const rating = items.find((item) => item.name === "Rating");
   const [selectedRating, setSelectedRating] = useState(0);
+  const { tempData } = useContext(TemplateContext);
 
   const handleStarClick = (ratingValue) => {
     setSelectedRating(ratingValue);
   };
-  const { tempData } = useContext(TemplateContext);
+  if (!rating?.isEnabled) return null;
   return (
-    rating?.isEnabled && (
+    (
       <div className="w-full py-4 ">
         <div
           className="flex items-center justify-center flex-col  py-6 gap-3 px-4 "
@@ -28,19 +29,23 @@ function ResultRating() {
           <img src={star} className="w-24" alt="Star icon" />
 
           <h3
-            className={`font-bold text-lg ${tempData.fonts.className} ${tempData.fonts.size}`}
+            className={`w-full min-w-0 font-bold text-lg text-center ${tempData.fonts.className} ${tempData.fonts.size}`}
             style={{
               color: tempData.colors.primaryTextColor,
-              maxWidth: "100%",
+              whiteSpace: "normal",
+              overflowWrap: "anywhere",
+              wordBreak: "break-word",
             }}
           >
             {rating.fields.title}
           </h3>
           <p
-            className="text-slate-500"
+            className={`w-full min-w-0 text-center ${tempData.fonts.className} ${tempData.fonts.size}`}
             style={{
               color: tempData.colors.secondaryTextColor,
-              maxWidth: "100%",
+              whiteSpace: "normal",
+              overflowWrap: "anywhere",
+              wordBreak: "break-word",
             }}
           >
             {rating.fields.description}

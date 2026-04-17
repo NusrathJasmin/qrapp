@@ -13,12 +13,14 @@ import urlMaker from "../../helpers/UrlMaker";
 import { toast } from "react-toastify";
 import TemplateContext from "../../Context/TemplateContext";
 import AuthContext from "../../Context/AuthContext";
+import Spinner from "../HelperComponents/spinner";
 
 function InfoSelection() {
   // const { closePopup} =useContext(ModalContext);
   const { id } = useParams();
   const location = useLocation();
   const [hasFetched, setHasFetched] = useState(false);
+  const [isEditLoading, setIsEditLoading] = useState(false);
 
   const {
     updateQRProps,
@@ -66,17 +68,18 @@ function InfoSelection() {
     buttonlinkitem: "Button",
     description: "Description",
     video_item: "Video",
+    rating: "Rating",
     other_info: "Other Information",
     pdf_gallery: "PDF Gallery",
   };
 
   useEffect(() => {
     if (id && !hasFetched) {
+      setIsEditLoading(true);
       console.log("useeeffect in edit");
       authAxios
         .get(`/api/qrcode_contact_app/qrcode_update_retrive/${id}`)
         .then(async (res) => {
-          setHasFetched(true);
           setItemtoEdit(res.data);
           setDynamic(true);
           setpathEnd(res.data?.short_url_code);
@@ -95,6 +98,38 @@ function InfoSelection() {
             ? await modifyImageURL(res.data?.style?.logo)
             : "";
           updateQRProps("logo", base64Logo);
+
+          const style = res.data?.style || {};
+          if (style.qr_outline_shape !== undefined)
+            updateQRProps("qrOutlineShape", style.qr_outline_shape);
+          if (style.qr_outline_color !== undefined)
+            updateQRProps("qrOutlineColor", style.qr_outline_color);
+          if (style.qr_outline_thickness !== undefined)
+            updateQRProps("qrOutlineThickness", style.qr_outline_thickness);
+          if (style.qr_outline_dasharray !== undefined)
+            updateQRProps("qrOutlineDasharray", style.qr_outline_dasharray);
+          if (style.qr_outline_round !== undefined)
+            updateQRProps("qrOutlineRound", style.qr_outline_round);
+          if (style.qr_outline_decorations !== undefined)
+            updateQRProps("qrOutlineDecorations", style.qr_outline_decorations);
+
+          if (style.frame_svg_url !== undefined)
+            updateQRProps("frameSvgUrl", style.frame_svg_url);
+          if (style.frame_qr_inset_ratio !== undefined)
+            updateQRProps("frameQrInsetRatio", style.frame_qr_inset_ratio);
+          if (style.frame_qr_offset_x !== undefined)
+            updateQRProps("frameQrOffsetX", style.frame_qr_offset_x);
+          if (style.frame_qr_offset_y !== undefined)
+            updateQRProps("frameQrOffsetY", style.frame_qr_offset_y);
+          if (style.frame_qr_scale !== undefined)
+            updateQRProps("frameQrScale", style.frame_qr_scale);
+
+          if (style.bg_image !== undefined)
+            updateQRProps("bgImage", style.bg_image);
+          if (style.bg_image_fit !== undefined)
+            updateQRProps("bgImageFit", style.bg_image_fit);
+          if (style.bg_image_opacity !== undefined)
+            updateQRProps("bgImageOpacity", style.bg_image_opacity);
 
           const updatedItems = [...items]; // Create a local copy of the items array
 
@@ -185,11 +220,11 @@ function InfoSelection() {
             updatedItems[contactUsItemIndex] = {
               ...updatedItems[contactUsItemIndex],
               isEnabled: !!res.data?.contact_us?.enable_component,
-              show_card_background: res.data.contact_us.show_card_background,
+              show_card_background: res.data?.contact_us?.show_card_background,
 
               fields: {
                 contact: res.data?.contact_us
-                  ? res.data.contact_us.value.map((contact) => ({
+                  ? (res.data?.contact_us?.value || []).map((contact) => ({
                     ...contact,
                     isEnabled: contact.isEnabled,
                   }))
@@ -208,7 +243,7 @@ function InfoSelection() {
 
             if (res.data?.images) {
               aboutImages = await Promise.all(
-                res.data.images.photo_image.map(async (item) => ({
+                (res.data?.images?.photo_image || []).map(async (item) => ({
                   id: item.id,
                   image: await modifyImageURL(item.photo),
                 }))
@@ -246,7 +281,7 @@ function InfoSelection() {
               ...updatedItems[socialLinkItemIndex],
               isEnabled: !!res.data?.social_media_link?.enable_component,
               show_card_background:
-                res.data.social_media_link.show_card_background,
+                res.data?.social_media_link?.show_card_background,
               fields: {
                 ...updatedItems[socialLinkItemIndex].fields,
                 socialLink,
@@ -273,7 +308,7 @@ function InfoSelection() {
             updatedItems[linksItemIndex] = {
               ...updatedItems[linksItemIndex],
               isEnabled: !!res.data?.other_links?.enable_component,
-              show_card_background: res.data.other_links.show_card_background,
+              show_card_background: res.data?.other_links?.show_card_background,
               fields: {
                 ...updatedItems[linksItemIndex].fields,
                 WebLink: webLink,
@@ -308,7 +343,7 @@ function InfoSelection() {
               updatedItems[ItemIndex] = {
                 ...updatedItems[ItemIndex],
                 isEnabled: res.data?.form?.enable_component,
-                show_card_background: res.data.form.show_card_background,
+                show_card_background: res.data?.form?.show_card_background,
                 fields: {
                   ...updatedItems[ItemIndex].fields,
                   ...data,
@@ -319,7 +354,7 @@ function InfoSelection() {
                 type: "Form",
                 name: "Form",
                 isEnabled: res.data?.form?.enable_component,
-                show_card_background: res.data.form.show_card_background,
+                show_card_background: res.data?.form?.show_card_background,
                 fields: {
                   ...data,
                 },
@@ -346,7 +381,7 @@ function InfoSelection() {
                 ...updatedItems[buttonItemIndex],
                 isEnabled: res.data?.buttonlinkitem?.enable_component,
                 show_card_background:
-                  res.data.buttonlinkitem.show_card_background,
+                  res.data?.buttonlinkitem?.show_card_background,
                 fields: {
                   ...updatedItems[buttonItemIndex].fields,
                   ...data,
@@ -358,7 +393,7 @@ function InfoSelection() {
                 name: "Button",
                 isEnabled: res.data?.buttonlinkitem?.enable_component,
                 show_card_background:
-                  res.data.buttonlinkitem.show_card_background,
+                  res.data?.buttonlinkitem?.show_card_background,
                 fields: {
                   ...data,
                 },
@@ -382,7 +417,7 @@ function InfoSelection() {
               updatedItems[ItemIndex] = {
                 ...updatedItems[ItemIndex],
                 isEnabled: res.data?.description?.enable_component,
-                show_card_background: res.data.description.show_card_background,
+                show_card_background: res.data?.description?.show_card_background,
                 fields: {
                   ...updatedItems[ItemIndex].fields,
                   ...data,
@@ -393,7 +428,7 @@ function InfoSelection() {
                 type: "Description",
                 name: "Description",
                 isEnabled: res.data?.description?.enable_component,
-                show_card_background: res.data.description.show_card_background,
+                show_card_background: res.data?.description?.show_card_background,
                 fields: {
                   ...data,
                 },
@@ -407,7 +442,7 @@ function InfoSelection() {
               title: res.data?.video_item.title,
               description: res.data?.video_item.description,
               url: res.data?.video_item.video_url,
-              embedId: res.data?.video_item.video_url.split("=")[1],
+              embedId: String(res.data?.video_item?.video_url || "").split("=")[1] || "",
             };
 
             const ItemIndex = updatedItems.findIndex(
@@ -418,7 +453,7 @@ function InfoSelection() {
               updatedItems[ItemIndex] = {
                 ...updatedItems[ItemIndex],
                 isEnabled: res.data?.video_item?.enable_component,
-                show_card_background: res.data.video_item.show_card_background,
+                show_card_background: res.data?.video_item?.show_card_background,
                 fields: {
                   ...updatedItems[ItemIndex].fields,
                   ...data,
@@ -429,7 +464,7 @@ function InfoSelection() {
                 type: "Video",
                 name: "Video",
                 isEnabled: res.data?.video_item?.enable_component,
-                show_card_background: res.data.video_item.show_card_background,
+                show_card_background: res.data?.video_item?.show_card_background,
                 fields: {
                   ...data,
                 },
@@ -453,7 +488,7 @@ function InfoSelection() {
               updatedItems[ItemIndex] = {
                 ...updatedItems[ItemIndex],
                 isEnabled: res.data?.rating?.enable_component,
-                show_card_background: res.data.rating.show_card_background,
+                show_card_background: res.data?.rating?.show_card_background,
                 fields: {
                   ...updatedItems[ItemIndex].fields,
                   ...data,
@@ -464,7 +499,7 @@ function InfoSelection() {
                 type: "Rating",
                 name: "Rating",
                 isEnabled: res.data?.rating?.enable_component,
-                show_card_background: res.data.rating.show_card_background,
+                show_card_background: res.data?.rating?.show_card_background,
                 fields: {
                   ...data,
                 },
@@ -488,7 +523,7 @@ function InfoSelection() {
               updatedItems[ItemIndex] = {
                 ...updatedItems[ItemIndex],
                 isEnabled: res.data?.other_info?.enable_component,
-                show_card_background: res.data.other_info.show_card_background,
+                show_card_background: res.data?.other_info?.show_card_background,
                 fields: data,
                 datas: res.data?.other_info?.key_values,
               };
@@ -497,7 +532,7 @@ function InfoSelection() {
                 type: "Other Information",
                 name: "Other Information",
                 isEnabled: res.data?.other_info?.enable_component,
-                show_card_background: res.data.other_info.show_card_background,
+                show_card_background: res.data?.other_info?.show_card_background,
                 fields: {
                   ...data,
                 },
@@ -514,7 +549,12 @@ function InfoSelection() {
               description: res.data?.pdf_gallery.description || "",
             };
 
-            const pdfList = res.data?.pdf_gallery.pdf_items.map((pdf) => ({
+            const pdfSource = Array.isArray(res.data?.pdf_gallery?.pdf_items)
+              ? res.data.pdf_gallery.pdf_items
+              : Array.isArray(res.data?.pdf_gallery?.items)
+                ? res.data.pdf_gallery.items
+                : [];
+            const pdfList = pdfSource.map((pdf) => ({
               pdfTitle: pdf.title || "",
               subTitle: pdf.subtitle || "",
               pdfLink: pdf.pdf_url || "",
@@ -529,7 +569,7 @@ function InfoSelection() {
               updatedItems[ItemIndex] = {
                 ...updatedItems[ItemIndex],
                 isEnabled: res.data?.pdf_gallery?.enable_component ?? false,
-                show_card_background: res.data.pdf_gallery.show_card_background,
+                show_card_background: res.data?.pdf_gallery?.show_card_background,
                 fields: data,
                 pdfList: pdfList,
               };
@@ -588,7 +628,8 @@ function InfoSelection() {
             });
           }
 
-          const editDAtaitem = res.data?.order
+          const order = Array.isArray(res.data?.order) ? res.data.order : [];
+          const editDAtaitem = order
             .map((type) => {
               const typeofItem = itemsMap[type];
 
@@ -598,10 +639,14 @@ function InfoSelection() {
               return item; // Return item directly, even if it's undefined
             })
             .filter(Boolean); // Remove undefined items from the array
-          setItems(editDAtaitem);
+          setItems(editDAtaitem.length ? editDAtaitem : updatedItems);
+          setHasFetched(true);
         })
         .catch((error) => {
           toast.error(error?.message);
+        })
+        .finally(() => {
+          setIsEditLoading(false);
         });
     }
     console.log(tempData);
@@ -613,6 +658,14 @@ function InfoSelection() {
       setCurrentStep("Content");
     }
   }, [hidePageSettings, currentStep]);
+
+  if (id && isEditLoading && !hasFetched) {
+    return (
+      <div className="w-full h-auto min-h-screen bg-white shadow-md rounded-2xl md:min-w-[500px] flex items-center justify-center">
+        <Spinner />
+      </div>
+    );
+  }
 
   return (
     <div className="w-full h-auto min-h-screen bg-white shadow-md rounded-2xl md:min-w-[500px]">

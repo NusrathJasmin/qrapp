@@ -1,6 +1,8 @@
 import React, { useContext, useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
+import MenuIcon from "@mui/icons-material/Menu";
+import CloseIcon from "@mui/icons-material/Close";
 import AuAuthContext from "../../Context/AuthContext";
 import urlMaker from "../../helpers/UrlMaker";
 
@@ -119,11 +121,11 @@ function DashBoardHeader() {
                   </button>
                   <button
                     type="button"
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-violet-400/60"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-violet-400/60"
                     onClick={toggleMenu}
                     aria-label="Close menu"
                   >
-                  <span className="text-xl leading-none">✕</span>
+                    <CloseIcon fontSize="small" className="text-slate-700" />
                   </button>
                 </div>
               </div>
@@ -203,12 +205,7 @@ function DashBoardHeader() {
               className="md:hidden inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-violet-400/60"
               aria-label="Open menu"
             >
-              <span className="sr-only">Open menu</span>
-              <div className="flex flex-col gap-1.5">
-                <span className="block h-0.5 w-5 rounded bg-slate-700" />
-                <span className="block h-0.5 w-5 rounded bg-slate-700" />
-                <span className="block h-0.5 w-5 rounded bg-slate-700" />
-              </div>
+              <MenuIcon fontSize="medium" className="text-slate-700" />
             </button>
           </div>
         </div>
@@ -244,7 +241,7 @@ function DashBoardHeader() {
                   e.stopPropagation();
                   setUserMenuOpen((open) => !open);
                 }}
-                className="group flex items-center gap-3 rounded-full pl-1 pr-3 py-1.5 bg-white/70 border border-slate-200 shadow-sm hover:shadow-md hover:border-violet-200 transition-all focus:outline-none focus:ring-2 focus:ring-violet-300"
+                className="group flex items-center justify-center rounded-full bg-white/70 border border-slate-200 shadow-sm hover:shadow-md hover:border-violet-200 transition-all focus:outline-none focus:ring-2 focus:ring-violet-300 max-md:p-1 md:justify-start md:gap-3 md:pl-1 md:pr-3 md:py-1.5"
                 aria-label="Account menu"
                 aria-expanded={userMenuOpen}
               >
@@ -252,10 +249,10 @@ function DashBoardHeader() {
                   <img
                     src={resolvedAvatarUrl}
                     alt={`${displayName} avatar`}
-                    className="w-9 h-9 rounded-full object-cover border border-slate-200"
+                    className="h-9 w-9 shrink-0 rounded-full border border-slate-200 object-cover object-center"
                   />
                 ) : (
-                  <span className="w-9 h-9 rounded-full bg-violet-600 text-white text-xs font-semibold flex items-center justify-center shadow-sm">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-violet-600 text-xs font-semibold text-white shadow-sm">
                     {initials}
                   </span>
                 )}

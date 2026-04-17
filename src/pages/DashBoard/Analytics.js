@@ -70,9 +70,10 @@ function Analytics() {
 
   const shortUrlHref = withHttps(data.short_url);
   const qrPayload = qrEncodedPayload(data.short_url, data.page);
-  const isWifiPage =
-    data.page === "WiFi" ||
-    /^WIFI:/i.test(String(data.short_url || "").trim());
+  const isWifiPage = data.page === "WiFi" 
+  const isPdfItemPage = data.page === "Pdf Item" 
+  const isUrlPage = data.page === "URL"
+  
 
   return (
     <div className="qr-app min-h-screen w-full bg-[#f3f2fb] flex flex-col" id="analytics">
@@ -182,13 +183,13 @@ function Analytics() {
             </div>
 
             {/* Form responses */}
-           { data.page !== "WiFi" && <div className="w-full bg-white shadow-xl rounded-3xl border border-slate-200/70 p-5 md:p-6">
+           { !isWifiPage && !isPdfItemPage && !isUrlPage && <div className="w-full bg-white shadow-xl rounded-3xl border border-slate-200/70 p-5 md:p-6">
               <h2 className="text-sm font-semibold text-slate-900 mb-4">Form Responses</h2>
               <FormResponse data={formdata || []} />
             </div>}
 
             {/* Map */}
-           { data.page !== "WiFi" && <div className="w-full bg-white shadow-xl rounded-3xl border border-slate-200/70 p-5 md:p-6 overflow-hidden">
+           { !isWifiPage && !isPdfItemPage && !isUrlPage && <div className="w-full bg-white shadow-xl rounded-3xl border border-slate-200/70 p-5 md:p-6 overflow-hidden">
                 <h2 className="text-sm font-semibold text-slate-900 mb-4">Scan locations</h2>
                 <FullMapView />
               </div>}

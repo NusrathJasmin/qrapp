@@ -206,6 +206,7 @@ const FormContent = ({ fields }) => {
           <label className={bcLabel}>Form name</label>
           <input
             className={bcInput}
+            maxLength={30}
             {...register("formName")}
           />
         </div>
@@ -270,6 +271,7 @@ const FormContent = ({ fields }) => {
                             className={bcInput}
                             value={item.name}
                             name="name"
+                            maxLength={50}
                             onChange={(e) => handleInputChange(index, e)}
                           />
                           <label className={bcLabel}>Type</label>

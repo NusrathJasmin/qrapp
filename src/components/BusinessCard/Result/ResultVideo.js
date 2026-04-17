@@ -7,11 +7,12 @@ function ResultVideo({ vidName }) {
   const { items } = useContext(FormContext);
   const { tempData } = useContext(TemplateContext);
   const vid = items.find((item) => item.name === vidName);
+  if (!vid?.isEnabled) return null;
   return (
-    vid.isEnabled && (
+    (
       <div className="w-full py-4 ">
         <div
-          className=" flex items-center justify-center flex-col  p-2  "
+          className="flex items-center justify-center flex-col p-2"
           style={{
             backgroundColor: vid?.show_card_background
               ? tempData.card.primaryColor
@@ -21,21 +22,25 @@ function ResultVideo({ vidName }) {
           }}
         >
           <h3
-            className={`font-bold text-lg ${tempData.fonts.className} ${tempData.fonts.size}`}
+            className={`w-full min-w-0 font-bold text-lg text-center ${tempData.fonts.className} ${tempData.fonts.size}`}
             style={{
               color: tempData.colors.primaryTextColor,
-              maxWidth: "100% ",
               paddingInline: "15px",
+              whiteSpace: "normal",
+              overflowWrap: "anywhere",
+              wordBreak: "break-word",
             }}
           >
             {vid.fields.title}
           </h3>
           <p
-            className="text-slate-500"
+            className={`w-full min-w-0 text-center ${tempData.fonts.className} ${tempData.fonts.size}`}
             style={{
               color: tempData.colors.secondaryTextColor,
-              maxWidth: "100% ",
               paddingInline: "15px",
+              whiteSpace: "normal",
+              overflowWrap: "anywhere",
+              wordBreak: "break-word",
             }}
           >
             {vid.fields.description}

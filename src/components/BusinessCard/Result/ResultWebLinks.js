@@ -36,15 +36,18 @@ function ResultWebLinks() {
             >
               <div className="flex gap-4">
                 <img src={Link} className="w-8" />
-                <div style={{ maxWidth: "100%" }}>
+                <div className="max-w-full min-w-0 pr-8">
                   <p
-                    style={{
-                      color: tempData.colors.secondaryTextColor,
-                      paddingRight: "30px",
-                    }}
+                    className="font-medium whitespace-normal break-words [overflow-wrap:anywhere]"
+                    style={{ color: tempData.colors.primaryTextColor }}
                   >
-                    {linkItem.title} <br />
-                    <span className="text-xs">{linkItem.subTitle}</span>
+                    {linkItem.title}
+                  </p>
+                  <p
+                    className="text-xs mt-0.5 whitespace-normal break-words [overflow-wrap:anywhere]"
+                    style={{ color: tempData.colors.secondaryTextColor }}
+                  >
+                    {linkItem.subTitle}
                   </p>
                 </div>
               </div>

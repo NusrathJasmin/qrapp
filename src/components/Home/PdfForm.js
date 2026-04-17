@@ -1,9 +1,10 @@
 import React, { useContext, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import { authAxios } from "../../axiosInstance";
 import { QRContext } from "../../Context/QRContext";
 import { baseURL, buildPagesDestinationUrl } from "../../helpers/baseURL";
+import { buildQrStylePayload } from "../../helpers/buildQrStylePayload";
 import ModernButton from "../ui/ModernButton";
 import Spinner from "../HelperComponents/spinner";
 
@@ -36,8 +37,20 @@ function looksLikePdf(item) {
 
 function PdfForm() {
   const navigate = useNavigate();
-  const { qrProps, resetState, setpathEnd, updateLink, pathEnd } =
-    useContext(QRContext);
+  const location = useLocation();
+  const { id } = useParams();
+  const {
+    qrProps,
+    edit,
+    setEdit,
+    setEditItem,
+    setQRType,
+    updateQRProps,
+    resetState,
+    setpathEnd,
+    updateLink,
+    pathEnd,
+  } = useContext(QRContext);
 
   const [sourceType, setSourceType] = useState("url");
   const [pdfUrl, setPdfUrl] = useState("");
@@ -52,6 +65,8 @@ function PdfForm() {
   const [pdfItemSubtitle, setPdfItemSubtitle] = useState("");
   const [isDynamic, setIsDynamic] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [isEditLoading, setIsEditLoading] = useState(false);
+  const isEditPdfRoute = location.pathname.includes("editpdf");
 
   const selectedPdfData = useMemo(() => {
     if (sourceType === "upload") {
@@ -78,6 +93,102 @@ function PdfForm() {
       })
       .catch(() => {
         // Keep form usable even if short code generation fails
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  
+
+  useEffect(() => {
+    if (!isEditPdfRoute || !id) return;
+    setIsEditLoading(true);
+    let cancelled = false;
+    authAxios
+      .get(`/api/qrcode_contact_app/qrcode_update_retrive/${id}`)
+      .then((res) => {
+        if (cancelled) return;
+        const row = res?.data || {};
+        const style = row?.style || {};
+        const item = row?.pdf_item || {};
+
+        setQrName(String(row?.name || ""));
+        setIsDynamic(String(row?.qr_type || "").trim() === "Dynamic");
+
+        if (style.dot_color !== undefined) updateQRProps("color", style.dot_color);
+        if (style.dot_type !== undefined) updateQRProps("dotType", style.dot_type);
+        if (style.eye_frame_type !== undefined)
+          updateQRProps("cornerSquareType", style.eye_frame_type);
+        if (style.eye_color !== undefined)
+          updateQRProps("cornerSquareColor", style.eye_color);
+        if (style.eye_ball_color !== undefined)
+          updateQRProps("cornerDotColor", style.eye_ball_color);
+        if (style.eye_ball_type !== undefined)
+          updateQRProps("cornerDotType", style.eye_ball_type);
+        if (style.bg_color !== undefined) updateQRProps("bgColor", style.bg_color);
+        if (style.logo !== undefined) updateQRProps("logo", style.logo);
+        if (style.qr_outline_shape !== undefined)
+          updateQRProps("qrOutlineShape", style.qr_outline_shape);
+        if (style.qr_outline_color !== undefined)
+          updateQRProps("qrOutlineColor", style.qr_outline_color);
+        if (style.qr_outline_thickness !== undefined)
+          updateQRProps("qrOutlineThickness", style.qr_outline_thickness);
+        if (style.qr_outline_dasharray !== undefined)
+          updateQRProps("qrOutlineDasharray", style.qr_outline_dasharray);
+        if (style.qr_outline_round !== undefined)
+          updateQRProps("qrOutlineRound", style.qr_outline_round);
+        if (style.qr_outline_decorations !== undefined)
+          updateQRProps("qrOutlineDecorations", style.qr_outline_decorations);
+        if (style.frame_svg_url !== undefined)
+          updateQRProps("frameSvgUrl", style.frame_svg_url);
+        if (style.frame_qr_inset_ratio !== undefined)
+          updateQRProps("frameQrInsetRatio", style.frame_qr_inset_ratio);
+        if (style.frame_qr_offset_x !== undefined)
+          updateQRProps("frameQrOffsetX", style.frame_qr_offset_x);
+        if (style.frame_qr_offset_y !== undefined)
+          updateQRProps("frameQrOffsetY", style.frame_qr_offset_y);
+        if (style.frame_qr_scale !== undefined)
+          updateQRProps("frameQrScale", style.frame_qr_scale);
+        if (style.bg_image !== undefined) updateQRProps("bgImage", style.bg_image);
+        if (style.bg_image_fit !== undefined)
+          updateQRProps("bgImageFit", style.bg_image_fit);
+        if (style.bg_image_opacity !== undefined)
+          updateQRProps("bgImageOpacity", style.bg_image_opacity);
+
+        const shortCode = String(row?.short_url_code || "").trim();
+        if (shortCode) {
+          setpathEnd(shortCode);
+          updateLink(shortCode);
+        } else if (row?.short_url) {
+          updateQRProps("data", row.short_url);
+        }
+
+        if (item?.source_media_asset != null) {
+          const source =
+            typeof item.source_media_asset === "object"
+              ? item.source_media_asset
+              : {
+                  id: item.source_media_asset,
+                  original_filename: item?.title || "PDF",
+                  name: item?.title || "PDF",
+                };
+          setSourceType("upload");
+          setSelectedFile(source);
+          setPdfUrl("");
+        } else {
+          setSourceType("url");
+          setPdfUrl(String(item?.pdf_url || ""));
+          setSelectedFile(null);
+        }
+        setPdfItemTitle(String(item?.title || ""));
+        setPdfItemSubtitle(String(item?.subtitle || ""));
+      })
+      .catch(() => {
+        toast.error("Unable to load PDF QR for editing.");
+      })
+      .finally(() => {
+        if (!cancelled) setIsEditLoading(false);
       });
     return () => {
       cancelled = true;
@@ -170,17 +281,7 @@ function PdfForm() {
       qr_type: isDynamic ? "Dynamic" : "Static",
       short_url: buildPagesDestinationUrl(shortCode),
       short_url_code: shortCode,
-      style: {
-        dot_color: qrProps.color,
-        eye_color: qrProps.cornerSquareColor,
-        eye_ball_color: qrProps.cornerDotColor,
-        bg_color: qrProps.bgColor,
-        dot_type: qrProps.dotType,
-        eye_frame_type: qrProps.cornerSquareType,
-        eye_ball_type: qrProps.cornerDotType,
-        custom_css: "",
-        logo: qrProps.logo,
-      },
+      style: buildQrStylePayload(qrProps),
     };
     if (sourceType === "upload" && selectedFile?.id != null) {
       dataToSend.pdf_item = {
@@ -203,12 +304,30 @@ function PdfForm() {
     }
     setSaving(true);
     try {
-      await authAxios.post(
-        "/api/qrcode_contact_app/qrcode_list_create",
-        dataToSend
-      );
-      toast.success("PDF QR saved");
-      resetState();
+      if (edit && id) {
+        await authAxios.patch(
+          `/api/qrcode_contact_app/qrcode_update_retrive/${id}`,
+          dataToSend
+        );
+        toast.success("PDF QR updated");
+        resetState();
+        navigate("/dashboard");
+      } else {
+        await authAxios.post(
+          "/api/qrcode_contact_app/qrcode_list_create",
+          dataToSend
+        );
+        toast.success("PDF QR saved");
+        resetState();
+        // Clear both source inputs after successful save.
+        setSelectedFile(null);
+        setPdfUrl("");
+        setQrName("");
+        setPdfItemTitle("");
+        setPdfItemSubtitle("");
+        setIsDynamic(false);
+        setSourceType("url");
+      }
       setSaveOpen(false);
     } catch {
       toast.error("Error saving PDF QR");
@@ -221,6 +340,16 @@ function PdfForm() {
   const showTitleFields =
     sourceType === "url" ||
     (sourceType === "upload" && selectedFile?.id != null);
+
+  if (isEditPdfRoute && id && isEditLoading) {
+    return (
+      <div className="h-100 w-full md:w-full">
+        <div className="p-6 bg-white shadow-xl rounded-3xl border border-slate-200/70 min-h-[220px] flex items-center justify-center">
+          <Spinner />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full md:w-4/6 mx-auto flex flex-col md:flex-1 md:min-w-0 md:h-full min-h-0">

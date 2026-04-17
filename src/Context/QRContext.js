@@ -1,5 +1,6 @@
 import { cornerSquareTypes } from "qr-code-styling";
 import React, { createContext, useState } from "react";
+import { initialEventTicketHomeState } from "../helpers/eventTicketFormDefaults";
 
 export const QRContext = createContext();
 
@@ -16,6 +17,7 @@ export const QRProvider = ({ children }) => {
     cornerDotType: "square",
     bgColor: "#ffffff",
     logo: "",
+    logoEnabled: true,
     qrOutlineShape: "square",
     qrOutlineColor: "#000000",
     qrOutlineThickness: 10,
@@ -71,6 +73,17 @@ export const QRProvider = ({ children }) => {
   const [Dynamic, setDynamic] = useState(false);
   const [qrName, setQrName] = useState("");
   const [pathEnd, setpathEnd] = useState("");
+  const [pdfGalleryTitle, setPdfGalleryTitle] = useState("PDF Gallery");
+  const [pdfGalleryDescription, setPdfGalleryDescription] = useState(
+    "Browse and open attached PDFs."
+  );
+  /** Selected user_media rows for PDF Gallery home preview ({ id, file, original_filename, ... }) */
+  const [pdfGallerySelectedFiles, setPdfGallerySelectedFiles] = useState([]);
+  /** Event Ticket home flow only — isolated from Digital Business Card `FormContext.items`. */
+  const [eventTicketHome, setEventTicketHome] = useState(() => ({
+    ...initialEventTicketHomeState,
+    fields: { ...initialEventTicketHomeState.fields },
+  }));
   const [qrProps, setQRProps] = useState(initialQRProps);
   const [itemToEdit,setItemtoEdit] = useState({})
 console.log(qrProps.data,"data");
@@ -84,6 +97,13 @@ console.log("edit",edit);
     setDynamic(false);
     setQrName("");
     setpathEnd("");
+    setPdfGalleryTitle("PDF Gallery");
+    setPdfGalleryDescription("Browse and open attached PDFs.");
+    setPdfGallerySelectedFiles([]);
+    setEventTicketHome({
+      ...initialEventTicketHomeState,
+      fields: { ...initialEventTicketHomeState.fields },
+    });
     setQRProps(initialQRProps); // Reset qrProps to its initial state
   };
 
@@ -109,6 +129,14 @@ console.log("edit",edit);
       value={{
         pathEnd,
         setpathEnd,
+        pdfGalleryTitle,
+        setPdfGalleryTitle,
+        pdfGalleryDescription,
+        setPdfGalleryDescription,
+        pdfGallerySelectedFiles,
+        setPdfGallerySelectedFiles,
+        eventTicketHome,
+        setEventTicketHome,
         QRType,
         setQRType,
         qrProps,

@@ -6,6 +6,7 @@ import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
 import Spinner from "../HelperComponents/spinner";
 import ModernButton from "../ui/ModernButton";
+import { buildQrStylePayload } from "../../helpers/buildQrStylePayload";
 
 
 const GetQRCodeName = ({
@@ -30,17 +31,7 @@ const GetQRCodeName = ({
         name: qrName,
         qr_type: Dynamic ? "Dynamic" : "Static",
         short_url: qrProps.data,
-        style: {
-          dot_color: qrProps.color,
-          eye_color: qrProps.cornerSquareColor,
-          eye_ball_color: qrProps.cornerDotColor,
-          bg_color: qrProps.bgColor,
-          dot_type: qrProps.dotType,
-          eye_frame_type: qrProps.cornerSquareType,
-          eye_ball_type: qrProps.cornerDotType,
-          custom_css: "",
-          logo: qrProps.logo,
-        },
+        style: buildQrStylePayload(qrProps),
       };
     
     
@@ -51,6 +42,7 @@ const GetQRCodeName = ({
           toast.success("QR Saved");
           resetState();
           setWaitingForAxios(false);
+          if (typeof onSuccess === "function") onSuccess();
           close();
         })
         .catch(() => {

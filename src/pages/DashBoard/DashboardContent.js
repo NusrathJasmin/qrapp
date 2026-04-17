@@ -1,5 +1,7 @@
 import React, { useContext, useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
+import MenuIcon from "@mui/icons-material/Menu";
+import CloseIcon from "@mui/icons-material/Close";
 import QRList from "./QRList";
 import OverView from "./OverView";
 import ManageUsers from "./ManageUsers";
@@ -166,12 +168,7 @@ function DashboardContent() {
               className="md:hidden inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-violet-400/60"
               aria-label="Open dashboard menu"
             >
-              <span className="sr-only">Open menu</span>
-              <div className="flex flex-col gap-1.5">
-                <span className="block h-0.5 w-5 rounded bg-slate-700" />
-                <span className="block h-0.5 w-5 rounded bg-slate-700" />
-                <span className="block h-0.5 w-5 rounded bg-slate-700" />
-              </div>
+              <MenuIcon fontSize="medium" className="text-slate-700" />
             </button>
 
             {/* Mobile dropdown menu */}
@@ -184,17 +181,14 @@ function DashboardContent() {
                   aria-label="Close dashboard menu"
                 />
                 <div className="md:hidden absolute right-0 top-12 z-50 w-[240px] rounded-2xl border border-slate-200 bg-white p-3 shadow-2xl">
-                  <div className="flex items-center justify-between mb-2">
-                    {/* <p className="text-xs font-semibold tracking-wide text-slate-700">
-                      MENU
-                    </p> */}
+                  <div className="mb-2 flex items-center justify-end">
                     <button
                       type="button"
                       onClick={() => setSidebarOpen(false)}
                       className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-violet-400/60"
                       aria-label="Close menu"
                     >
-                      ✕
+                      <CloseIcon fontSize="small" className="text-slate-700" />
                     </button>
                   </div>
                   <Sidebar onSelect={handleSelectSection} active={activeSection} />

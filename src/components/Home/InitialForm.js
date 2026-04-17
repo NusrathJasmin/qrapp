@@ -11,6 +11,7 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 import { modifyImageURL } from "../../helpers/modifyImageUrl";
 import ModernButton from "../ui/ModernButton";
+import { buildQrStylePayload } from "../../helpers/buildQrStylePayload";
 
 export default function InitialForm() {
   const navigate = useNavigate();
@@ -39,6 +40,7 @@ export default function InitialForm() {
   const [popupOpen, setPopupOpen] = useState(false);
   const [savePopup, setSavePopup] = useState(false);
   const [url, setUrl] = useState("");
+  const [isEditLoading, setIsEditLoading] = useState(false);
   // const modifyLogoURL = async (url) => {
   //   const tenant = Cookies.get("tenant");
   //   const secondMediaIndex =
@@ -70,6 +72,7 @@ export default function InitialForm() {
 
 
     if (id) {
+      setIsEditLoading(true);
       authAxios
         .get(`/api/qrcode_contact_app/qrcode_update_retrive/${id}`)
         .then(async (res) => {
@@ -86,10 +89,46 @@ export default function InitialForm() {
           updateQRProps("bgColor", res.data?.style?.bg_color);
           const base64Logo = await modifyImageURL(res.data?.style?.logo);
           updateQRProps("logo", base64Logo);        
+
+          const style = res.data?.style || {};
+          // Load the rest of the saved style so QR appearance is preserved on reload.
+          if (style.qr_outline_shape !== undefined)
+            updateQRProps("qrOutlineShape", style.qr_outline_shape);
+          if (style.qr_outline_color !== undefined)
+            updateQRProps("qrOutlineColor", style.qr_outline_color);
+          if (style.qr_outline_thickness !== undefined)
+            updateQRProps("qrOutlineThickness", style.qr_outline_thickness);
+          if (style.qr_outline_dasharray !== undefined)
+            updateQRProps("qrOutlineDasharray", style.qr_outline_dasharray);
+          if (style.qr_outline_round !== undefined)
+            updateQRProps("qrOutlineRound", style.qr_outline_round);
+          if (style.qr_outline_decorations !== undefined)
+            updateQRProps("qrOutlineDecorations", style.qr_outline_decorations);
+
+          if (style.frame_svg_url !== undefined)
+            updateQRProps("frameSvgUrl", style.frame_svg_url);
+          if (style.frame_qr_inset_ratio !== undefined)
+            updateQRProps("frameQrInsetRatio", style.frame_qr_inset_ratio);
+          if (style.frame_qr_offset_x !== undefined)
+            updateQRProps("frameQrOffsetX", style.frame_qr_offset_x);
+          if (style.frame_qr_offset_y !== undefined)
+            updateQRProps("frameQrOffsetY", style.frame_qr_offset_y);
+          if (style.frame_qr_scale !== undefined)
+            updateQRProps("frameQrScale", style.frame_qr_scale);
+
+          if (style.bg_image !== undefined)
+            updateQRProps("bgImage", style.bg_image);
+          if (style.bg_image_fit !== undefined)
+            updateQRProps("bgImageFit", style.bg_image_fit);
+          if (style.bg_image_opacity !== undefined)
+            updateQRProps("bgImageOpacity", style.bg_image_opacity);
         })
         .catch((error) => {
           setUrl("");
           toast.error(error.message);
+        })
+        .finally(() => {
+          setIsEditLoading(false);
         });
     }
   
@@ -98,30 +137,16 @@ export default function InitialForm() {
   const onSubmit = (data) => {
     if (!edit) {
       updateQRProps("data", data.url);
-      console.log(data.isDynamic);
-      if (!data.isDynamic) {
-        setPopupOpen(true);
-        setDynamic(data.isDynamic);
-      } else {
-        setPopupOpen(false);
-        setSavePopup(true);
-        setDynamic(data.isDynamic);
-      }
+      // URL flow is always saved as static.
+      setDynamic(false);
+      setPopupOpen(false);
+      setSavePopup(true);
     } else {
       const dataToSend = {
-        qr_type: Dynamic ? "Dynamic" : "Static",
+        // URL edit save should remain static as requested.
+        qr_type: "Static",
         short_url: qrProps.data,
-        style: {
-          dot_color: qrProps.color,
-          eye_color: qrProps.cornerSquareColor,
-          eye_ball_color: qrProps.cornerDotColor,
-          bg_color: qrProps.bgColor,
-          dot_type: qrProps.dotType,
-          eye_frame_type: qrProps.cornerSquareType,
-          eye_ball_type: qrProps.cornerDotType,
-          custom_css: "",
-          logo: qrProps.logo,
-        },
+        style: buildQrStylePayload(qrProps),
       };
       console.log(dataToSend, qrProps);
 
@@ -147,8 +172,18 @@ export default function InitialForm() {
     const newval = e.target.value;
     updateQRProps("data", newval);
   };
+  if (id && isEditLoading) {
+    return (
+      <div className="h-full w-full min-w-0">
+        <div className="p-6 bg-white shadow-xl rounded-3xl border border-slate-200/70 min-h-[220px] flex items-center justify-center">
+          <p className="text-sm text-slate-600">Loading saved QR data...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="h-full w-full md:w-4/6 mx-auto">
+    <div className="h-full w-full min-w-0">
       <div className="p-4 md:p-6 bg-white shadow-xl rounded-3xl border border-slate-200/70">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 md:gap-6">
           <div className="flex items-start gap-3">
@@ -184,7 +219,7 @@ export default function InitialForm() {
           </div> */}
         </div>
 
-        <div className="w-full h-px bg-slate-200/80 mt-5" />
+        <div className="w-full h-px bg-slate-200/80 mt-12" />
 
         <form onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-6 md:mb-5 p-2">
           <div className="p-4 md:p-5 bg-violet-50/60 rounded-2xl border border-violet-200/60">
@@ -218,7 +253,7 @@ export default function InitialForm() {
                   value={url}
                 />
 
-                <div className="mt-4 flex items-start gap-3">
+                {/* <div className="mt-4 flex items-start gap-3">
                   <input
                     type="checkbox"
                     {...register("isDynamic")}
@@ -237,7 +272,7 @@ export default function InitialForm() {
                       Enable analytics and allow edits later without re-printing.
                     </p>
                   </div>
-                </div>
+                </div> */}
               </div>
             )}
           </div>
@@ -264,6 +299,10 @@ export default function InitialForm() {
           {savePopup && (
             <GetQRCodeName
               open={savePopup}
+              onSuccess={() => {
+                setUrl("");
+                updateQRProps("data", "");
+              }}
               close={() => {
                 setSavePopup(false);
               }}

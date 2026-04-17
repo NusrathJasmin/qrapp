@@ -38,6 +38,18 @@ const authProtectedRoutes = [
     allowedTo: ["Admin", "User"],
   },
   {
+    path: "/editpdf/:id", 
+    component: <EditPages />,
+    name: "Home",
+    allowedTo: ["Admin", "User"],
+  },
+  {
+    path: "/editpdfgallery/:id",
+    component: <EditPages />,
+    name: "Home",
+    allowedTo: ["Admin", "User"],
+  },
+  {
     path: "/profile",
     component: <Profile />,
     name: "Profile",

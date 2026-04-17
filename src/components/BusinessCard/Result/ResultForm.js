@@ -66,20 +66,25 @@ function ResultForm({ formName }) {
             boxShadow: `${tempData.card.shadow.range.x}px ${tempData.card.shadow.range.y}px ${tempData.card.shadow.range.blur}px ${tempData.card.shadow.range.spread}px  ${tempData.card.shadow.color}`,
           }}
         >
-          <div className="w-full flex flex-col items-center justify-center gap-3">
+          <div className="w-full min-w-0 flex flex-col items-center justify-center gap-3">
             <div
-              className="text-lg font-bold"
+              className={`w-full min-w-0 text-lg font-bold text-center ${tempData.fonts.className} ${tempData.fonts.size}`}
               style={{
                 color: tempData.colors.primaryTextColor,
-                maxWidth: "100%",
+                whiteSpace: "normal",
+                overflowWrap: "anywhere",
+                wordBreak: "break-word",
               }}
             >
               {Form.fields.title}
             </div>
             <div
+              className={`w-full min-w-0 text-center ${tempData.fonts.className} ${tempData.fonts.size}`}
               style={{
                 color: tempData.colors.secondaryTextColor,
-                maxWidth: "100%",
+                whiteSpace: "normal",
+                overflowWrap: "anywhere",
+                wordBreak: "break-word",
               }}
             >
               {Form.fields.description}
@@ -88,8 +93,13 @@ function ResultForm({ formName }) {
           {Form.fields.entries.map((entry, index) => (
             <div key={index} className="mb-4 mt-4 ">
               <label
-                className="block py-1"
-                style={{ color: tempData.colors.primaryTextColor }}
+                className={`block py-1 w-full min-w-0 ${tempData.fonts.className} ${tempData.fonts.size}`}
+                style={{
+                  color: tempData.colors.primaryTextColor,
+                  whiteSpace: "normal",
+                  overflowWrap: "anywhere",
+                  wordBreak: "break-word",
+                }}
               >
                 {entry.name}
                 {entry.required ? "*" : ""}

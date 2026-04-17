@@ -3,8 +3,7 @@ import { useParams } from "react-router-dom";
 import { authAxios, publicAxios } from "../../../axiosInstance";
 import { FormContext } from "../../../Context/DataContext";
 import { QRContext } from "../../../Context/QRContext";
-import { modifyImageURL } from "../../../helpers/modifyImageUrl";
-import urlMaker from "../../../helpers/UrlMaker";
+import urlMaker, { resolveUserMediaFileUrl } from "../../../helpers/UrlMaker";
 import TemplateOne from "../../../components/TemplateModel/TemplateOne";
 import TemplateTWo from "../../../components/TemplateModel/TemplateTwo";
 import TemplateThree from "../../../components/TemplateModel/TemplateThree";
@@ -16,16 +15,38 @@ import QRCustomization from "../../../components/Home/DefaultQR";
 import QrGenerator from "../../../components/QRGenerator/QrGenerator";
 import SimpleQRCodeGenerator from "../../../components/QRTypes/Simple";
 import Template from "../../../components/TemplateModel/Template";
+import PdfTemplateModel, {
+  normalizeResultPage,
+  applyPdfGalleryListToContext,
+  resolveQrLogoForPublicPage,
+  pickPdfGallerySource,
+  isEventTicketPage,
+} from "../../../components/TemplateModel/PdfTemplate";
+import EventTicketTemplate from "../../../components/TemplateModel/EventTicketTemplate";
+import EventTemplate from "../../../components/BusinessCard/Result/Event/EventTemplate";
+import CouponTemplate from "../../../components/BusinessCard/Result/Coupon/CouponTemplate";
+import ProductTemplate from "../../../components/BusinessCard/Result/Product/ProductTemplate";
+import SmartFeedbackPreview from "../../../components/Home/SmartFeedbackPreview";
 
 function ResultPages() {
   const { pageId } = useParams();
-  const { updateQRProps, setPageId, setInfo } = useContext(QRContext);
+  const {
+    updateQRProps,
+    setPageId,
+    setInfo,
+    setPdfGalleryTitle,
+    setPdfGalleryDescription,
+    setPdfGallerySelectedFiles,
+  } = useContext(QRContext);
   const { items, setItems, logomap, iconMap } = useContext(FormContext);
   const { tempData, setTempData } = useContext(TemplateContext);
 
   const [isResponse, setResponse] = useState(false);
+  const [responseData, setResponseData] = useState(null);
   const [loading, setloading] = useState(true);
   const [passcodeEnabled, setPasscodeEnable] = useState(false);
+  const [pageType, setPageType] = useState("");
+  const [eventTicketItem, setEventTicketItem] = useState(null);
   const [passcodeData, setPasscodeData] = useState();
   const [passcodeIncorrect, setPasscodeIncorrect] = useState({
     status: false,
@@ -41,10 +62,91 @@ function ResultPages() {
     form: "Form",
     buttonlinkitem: "Button",
     description: "Description",
+    rating: "Rating",
     video_item: "Video",
     other_info: "Other Information",
     pdf_gallery: "PDF Gallery",
+    ticket: "Event Ticket",
   };
+
+  const isEventTicketResponse = (raw) => {
+    if (!raw || typeof raw !== "object") return false;
+    if (raw.ticket && typeof raw.ticket === "object") return true;
+    if (isEventTicketPage(normalizeResultPage(raw.page))) return true;
+    return Boolean(
+      raw.event_name ||
+      raw.customer_name ||
+      raw.venue ||
+      raw.start_time ||
+      raw.end_time ||
+      raw.event_photo ||
+      raw.brand_logo ||
+      raw.description
+    );
+  };
+
+  const normalizeEventTicketData = (raw) => {
+    if (!raw || typeof raw !== "object") return raw;
+    if (raw.ticket && typeof raw.ticket === "object") return raw;
+    return isEventTicketResponse(raw)
+      ? { ...raw, ticket: raw }
+      : raw;
+  };
+
+  const getSmartQrRedirectUrl = (raw) => {
+    if (!raw || typeof raw !== "object") return "";
+    const smartQr = raw.smart_qr && typeof raw.smart_qr === "object" ? raw.smart_qr : null;
+    if (!smartQr) return "";
+    const resolved = String(smartQr.resolved_destination || "").trim();
+    if (resolved) return resolved;
+    return String(smartQr.fallback_url || "").trim();
+  };
+
+  const isFeedbackPage = (page) => {
+    const normalized = normalizeResultPage(page);
+    return normalized === "feedback" || normalized === "smart feedback";
+  };
+
+  const buildEventTicketItem = (raw) => {
+    const ticket =
+      raw?.ticket && typeof raw.ticket === "object"
+        ? raw.ticket
+        : isEventTicketResponse(raw)
+          ? raw
+          : null;
+    if (!ticket) return null;
+    const eventPhoto = resolveUserMediaFileUrl(ticket?.event_photo || "");
+    const logoPhoto = resolveUserMediaFileUrl(ticket?.brand_logo || "");
+    const fields = {
+      event_name: ticket?.event_name || "",
+      venue: ticket?.venue || "",
+      start_time: ticket?.start_time || "",
+      end_time: ticket?.end_time || "",
+      customer_name: ticket?.customer_name || "",
+      description: ticket?.description || "",
+      event_photo: eventPhoto,
+      event_photo_link: eventPhoto,
+      source_media_asset: "",
+      source_media_asset_filename: "",
+      show_qr_on_ticket: ticket?.show_qr_on_ticket !== false,
+      show_logo_on_ticket: logoPhoto === null ? false : true,
+      brand_logo: logoPhoto,
+      logo_photo_link: logoPhoto,
+      logo_source_media_asset: "",
+      logo_photo_filename: "",
+      order: ticket?.order ?? 1,
+      enable_component: ticket?.enable_component !== false,
+    };
+    return {
+      name: "Event Ticket",
+      type: "Event Ticket",
+      isEnabled: fields.enable_component,
+      show_card_background: ticket?.show_card_background !== false,
+      fields,
+    };
+  };
+
+
 
   const setData = async (qrData) => {
     setPageId(qrData?.id);
@@ -57,10 +159,40 @@ function ResultPages() {
     updateQRProps("cornerDotColor", qrData?.style?.eye_ball_color);
     updateQRProps("cornerDotType", qrData?.style?.eye_ball_type);
     updateQRProps("bgColor", qrData?.style?.bg_color);
-    const base64Logo = qrData?.style?.logo
-      ? await modifyImageURL(qrData?.style?.logo)
-      : "";
-    updateQRProps("logo", base64Logo);
+    await resolveQrLogoForPublicPage(qrData, updateQRProps);
+
+    const style = qrData?.style || {};
+    // Preserve full QR styling (outline/frame/background) on the public result page.
+    if (style.qr_outline_shape !== undefined)
+      updateQRProps("qrOutlineShape", style.qr_outline_shape);
+    if (style.qr_outline_color !== undefined)
+      updateQRProps("qrOutlineColor", style.qr_outline_color);
+    if (style.qr_outline_thickness !== undefined)
+      updateQRProps("qrOutlineThickness", style.qr_outline_thickness);
+    if (style.qr_outline_dasharray !== undefined)
+      updateQRProps("qrOutlineDasharray", style.qr_outline_dasharray);
+    if (style.qr_outline_round !== undefined)
+      updateQRProps("qrOutlineRound", style.qr_outline_round);
+    if (style.qr_outline_decorations !== undefined)
+      updateQRProps("qrOutlineDecorations", style.qr_outline_decorations);
+
+    if (style.frame_svg_url !== undefined)
+      updateQRProps("frameSvgUrl", style.frame_svg_url);
+    if (style.frame_qr_inset_ratio !== undefined)
+      updateQRProps("frameQrInsetRatio", style.frame_qr_inset_ratio);
+    if (style.frame_qr_offset_x !== undefined)
+      updateQRProps("frameQrOffsetX", style.frame_qr_offset_x);
+    if (style.frame_qr_offset_y !== undefined)
+      updateQRProps("frameQrOffsetY", style.frame_qr_offset_y);
+    if (style.frame_qr_scale !== undefined)
+      updateQRProps("frameQrScale", style.frame_qr_scale);
+
+    if (style.bg_image !== undefined)
+      updateQRProps("bgImage", style.bg_image);
+    if (style.bg_image_fit !== undefined)
+      updateQRProps("bgImageFit", style.bg_image_fit);
+    if (style.bg_image_opacity !== undefined)
+      updateQRProps("bgImageOpacity", style.bg_image_opacity);
 
     const updatedItems = [...items]; // Create a local copy of the items array
 
@@ -78,7 +210,7 @@ function ResultPages() {
             value: contact.value,
             icon: iconMap[contact.type],
           })) || [];
-        const profileImageurl = qrData?.profile?.pr_img || "" ;
+        const profileImageurl = qrData?.profile?.pr_img || "";
         const logoImageurl = qrData?.profile?.br_img || "";
 
         updatedItems[profileItemIndex] = {
@@ -127,10 +259,10 @@ function ResultPages() {
           ...updatedItems[aboutMeItemIndex].fields,
           about: qrData?.about_me
             ? {
-                title: qrData.about_me.title,
-                description: qrData.about_me.desc,
-                show_card_background: qrData.about_me.show_card_background,
-              }
+              title: qrData.about_me.title,
+              description: qrData.about_me.desc,
+              show_card_background: qrData.about_me.show_card_background,
+            }
             : {},
         },
       };
@@ -151,9 +283,9 @@ function ResultPages() {
         fields: {
           contact: qrData?.contact_us
             ? qrData.contact_us.value.map((contact) => ({
-                ...contact,
-                isEnabled: contact.isEnabled,
-              }))
+              ...contact,
+              isEnabled: contact.isEnabled,
+            }))
             : [],
         },
       };
@@ -470,12 +602,20 @@ function ResultPages() {
         description: qrData?.pdf_gallery.description || "",
       };
 
-      const pdfList = qrData?.pdf_gallery.pdf_items.map((pdf) => ({
-        pdfTitle: pdf.title || "",
-        subTitle: pdf.subtitle || "",
-        pdfLink: pdf.pdf_url || "",
-        pdf_file: pdf.pdf_file ? urlMaker(pdf.pdf_file, "pdfs") : "",
-      }));
+      const pdfRows = pickPdfGallerySource(qrData.pdf_gallery);
+      const pdfList = pdfRows.map((pdf) => {
+        const media =
+          pdf?.source_media_asset && typeof pdf.source_media_asset === "object"
+            ? pdf.source_media_asset
+            : null;
+        const pdf_file = media?.file || pdf.pdf_file;
+        return {
+          pdfTitle: pdf.title || "",
+          subTitle: pdf.subtitle || "",
+          pdfLink: pdf.pdf_url || "",
+          pdf_file: pdf_file ? urlMaker(pdf_file, "pdfs") : "",
+        };
+      });
 
       const ItemIndex = updatedItems.findIndex(
         (item) => item.type === "PDF Gallery"
@@ -500,6 +640,32 @@ function ResultPages() {
         updatedItems.push(Data);
       }
     }
+
+    const ticketItem = buildEventTicketItem(qrData);
+    if (ticketItem) {
+      const ticketIndex = updatedItems.findIndex(
+        (item) => item.type === "Event Ticket"
+      );
+      if (ticketIndex !== -1) {
+        updatedItems[ticketIndex] = {
+          ...updatedItems[ticketIndex],
+          ...ticketItem,
+        };
+      } else {
+        updatedItems.push(ticketItem);
+      }
+      setEventTicketItem(ticketItem);
+
+      // Event Ticket is a standalone result page block, not part of DBC order map.
+      if (isEventTicketResponse(qrData)) {
+        setItems([ticketItem]);
+        setloading(false);
+        return;
+      }
+    }
+
+
+
     console.log(qrData.settings);
 
     if (qrData?.settings) {
@@ -521,9 +687,9 @@ function ResultPages() {
           shadow: {
             color: qrData.settings.card_drop_shadow_color,
             range: {
-              x: qrData.settings.card_drop_shadow_X ,
-              y: qrData.settings.card_drop_shadow_Y ,
-              blur: qrData.settings.card_drop_shadow_blur ,
+              x: qrData.settings.card_drop_shadow_X,
+              y: qrData.settings.card_drop_shadow_Y,
+              blur: qrData.settings.card_drop_shadow_blur,
               spread: qrData.settings.card_drop_shadow_spread,
             },
           },
@@ -543,7 +709,9 @@ function ResultPages() {
         },
       });
     }
-    const editDAtaitem = qrData?.order
+
+
+    const editDAtaitem = (qrData?.order || [])
       .map((type) => {
         const typeofItem = itemsMap[type];
 
@@ -565,11 +733,17 @@ function ResultPages() {
       .then(async (res) => {
         setloading(true);
         setPasscodeEnable(false);
-        const data = res?.data;
-        const pageNorm = String(data?.page || "")
-          .trim()
-          .toLowerCase()
-          .replace(/\s+/g, " ");
+        setEventTicketItem(null);
+        const data = normalizeEventTicketData(res?.data);
+        setEventTicketItem(buildEventTicketItem(data));
+        const pageNorm = normalizeResultPage(data?.page);
+        if (pageNorm === "smart qr") {
+          const redirectUrl = getSmartQrRedirectUrl(data);
+          if (redirectUrl) {
+            window.location.replace(redirectUrl);
+            return;
+          }
+        }
         const pdfUrl = data?.pdf_item?.pdf_url;
         if (
           (pageNorm === "pdf item" || pageNorm === "pdf") &&
@@ -578,6 +752,27 @@ function ResultPages() {
           window.location.replace(String(pdfUrl).trim());
           return;
         }
+        const { isPdfGallery } = applyPdfGalleryListToContext(data, {
+          setPdfGalleryTitle,
+          setPdfGalleryDescription,
+          setPdfGallerySelectedFiles,
+        });
+        if (isPdfGallery) setPageType("pdf gallery");
+        else if (normalizeResultPage(data?.page) === "event") {
+          setPageType("event");
+          setResponseData(data);
+        } else if (normalizeResultPage(data?.page) === "coupon") {
+          setPageType("coupon");
+          setResponseData(data);
+        } else if (normalizeResultPage(data?.page) === "product") {
+          setPageType("product");
+          setResponseData(data);
+        } else if (isFeedbackPage(data?.page)) {
+          setPageType("feedback");
+          setResponseData(data);
+        } else if (isEventTicketResponse(data)) setPageType("event ticket");
+        else setPageType("digital business card");
+        setResponse(true);
         await setData(data);
       })
       .catch((error) => {
@@ -597,22 +792,28 @@ function ResultPages() {
 
   useEffect(() => {
     setloading(true);
+    setEventTicketItem(null);
     publicAxios
       .get(
         `/api/qrcode_contact_app/public_qrcode_details/${pageId}`
       )
       .then(async (res) => {
-        const data = res?.data;
+        const data = normalizeEventTicketData(res?.data);
+        setEventTicketItem(buildEventTicketItem(data));
         if (data?.passcode_enable) {
           setPasscodeEnable(true);
           setPasscodeData(data);
           setloading(false);
           return;
         }
-        const pageNorm = String(data?.page || "")
-          .trim()
-          .toLowerCase()
-          .replace(/\s+/g, " ");
+        const pageNorm = normalizeResultPage(data?.page);
+        if (pageNorm === "smart qr") {
+          const redirectUrl = getSmartQrRedirectUrl(data);
+          if (redirectUrl) {
+            window.location.replace(redirectUrl);
+            return;
+          }
+        }
         const pdfUrl = data?.pdf_item?.pdf_url;
         if (
           (pageNorm === "pdf item" || pageNorm === "pdf") &&
@@ -621,6 +822,30 @@ function ResultPages() {
           window.location.replace(String(pdfUrl).trim());
           return;
         }
+        const { isPdfGallery } = applyPdfGalleryListToContext(data, {
+          setPdfGalleryTitle,
+          setPdfGalleryDescription,
+          setPdfGallerySelectedFiles,
+        });
+        if (isPdfGallery) setPageType("pdf gallery");
+        else if (normalizeResultPage(data?.page) === "event") {
+          setPageType("event");
+          setResponseData(data);
+        } 
+        else if (normalizeResultPage(data?.page) === "coupon") {
+          setPageType("coupon");
+          setResponseData(data);
+        }
+        else if (normalizeResultPage(data?.page) === "product") {
+          setPageType("product");
+          setResponseData(data);
+        }
+        else if (isFeedbackPage(data?.page)) {
+          setPageType("feedback");
+          setResponseData(data);
+        }
+        else if (isEventTicketResponse(data)) setPageType("event ticket");
+        else setPageType("digital business card");
         setResponse(true);
         await setData(data);
       })
@@ -648,17 +873,55 @@ function ResultPages() {
 
   return (
     <div
-      className="w-screen min-h-screen flex items-start justify-center px-4 py-5 md:py-8"
+      className="w-full min-w-0 min-h-screen flex items-start justify-center px-4 py-5 md:py-8 overflow-x-hidden"
       style={{ backgroundColor: "#2b2f4a" }}
     >
       {isResponse && (
         <div
-          className="w-full max-w-[580px] rounded-[24px] overflow-hidden shadow-2xl border border-white/10"
-          style={{
-            backgroundColor: tempData.colors.primaryColor,
-          }}
+          className={
+            pageType === "coupon"
+              ? "w-full"
+              : "w-full max-w-[580px] rounded-[24px] overflow-hidden shadow-2xl border border-white/10"
+          }
+          style={
+            pageType === "coupon"
+              ? undefined
+              : { backgroundColor: tempData?.colors?.primaryColor || "#0f172a" }
+          }
         >
-          {tempData?.id && <Template id={tempData.id} items={items} />}
+          {pageType === "digital business card" ? (
+            <Template id={tempData.id} items={items} />
+          ) : pageType === "event ticket" ? (
+            <div className="w-full min-w-0 min-h-0 overflow-x-hidden">
+              {eventTicketItem ? (
+                <EventTicketTemplate
+                  items={[eventTicketItem]}
+                  showEventImagePlaceholder={false}
+                />
+              ) : (
+                <div className="w-full py-16 flex items-center justify-center">
+                  <Spinner width={36} height={36} />
+                </div>
+              )}
+            </div>
+          ) :
+            pageType === "event" ? (
+              <EventTemplate items={responseData} fromPublicPage={true}/>
+            ) : pageType === "pdf gallery" ? (
+              <PdfTemplateModel items={items} />
+            ) : pageType === "coupon" ? (
+              <CouponTemplate items={responseData} fromPublicPage={true}/>
+            ) : pageType === "product" ? (
+              <ProductTemplate items={responseData} fromPublicPage={true} />
+            ) : pageType === "feedback" ? (
+              <SmartFeedbackPreview
+                feedback={
+                  responseData?.smart_feedback ||
+                  responseData?.feedback ||
+                  null
+                }
+              />
+            ) : null}
         </div>
       )}
 
@@ -668,7 +931,7 @@ function ResultPages() {
           zIndex: 1000,
         }}
       >
-        <GenerateVCard />
+        {pageType === "digital business card" ? <GenerateVCard /> : null}
       </div>
       {/* <div
         className="fixed bottom-4 left-4 p-1 bg-gray-800"

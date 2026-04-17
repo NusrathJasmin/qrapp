@@ -18,13 +18,13 @@ function ResultHeading() {
     <div>
       <Heading
         text={about.title}
-        color={tempData.colors.secondaryProfileTextColor}
+        color={tempData.colors.secondaryTextColor}
         fontName={tempData.fonts.className}
         size={tempData.fonts.size}
       />
       <SubHeading
         text={about.description}
-        color={ tempData.colors.secondaryProfileTextColor}
+        color={tempData.colors.secondaryTextColor}
         fontName={tempData.fonts.className}
         size={tempData.fonts.size}
       />

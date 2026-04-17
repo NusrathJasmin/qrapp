@@ -1,17 +1,72 @@
 import { useEffect } from "react";
+import { authAxios } from "../../../axiosInstance";
+import { computeFrameSlot, computeFramedQrTransform } from "./frameQrLayout";
 import { buildQrSvg } from "./qrSvgBuilder";
 import { extractSvgInner, extractSvgViewBox } from "./svgUtils";
 
-function computeFrameSlot(vb) {
-  return {
-    x: vb.w * 0.18,
-    y: vb.h * 0.18,
-    w: vb.w * 0.64,
-    h: vb.h * 0.64,
-  };
+function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = reject;
+    r.readAsDataURL(blob);
+  });
 }
 
-async function buildExportSvgString({ size, qrProps, frameSvgUrl }) {
+async function fetchUrlAsDataUrlForRaster(url) {
+  const s = String(url || "").trim();
+  if (!s || /^data:/i.test(s)) return s;
+  try {
+    const res = await fetch(s, {
+      credentials: "include",
+      mode: "cors",
+      cache: "force-cache",
+    });
+    if (res.ok) return await blobToDataUrl(await res.blob());
+  } catch {
+    /* try axios */
+  }
+  try {
+    const { data } = await authAxios.get(s, { responseType: "blob" });
+    if (data instanceof Blob) return await blobToDataUrl(data);
+  } catch {
+    /* keep original */
+  }
+  return s;
+}
+
+/**
+ * PNG/JPEG rasterization loads the SVG as a blob URL; embedded image URLs often
+ * omit CORS or fail to decode, so logo/bg disappear. Inline as data URLs for export only.
+ */
+export async function inlineQrRasterAssetsForExport(qrProps) {
+  const p = qrProps || {};
+  const logo = p.logo;
+  const bgImage = p.bgImage;
+  const [logoInlined, bgInlined] = await Promise.all([
+    logo ? fetchUrlAsDataUrlForRaster(logo) : Promise.resolve(logo),
+    bgImage ? fetchUrlAsDataUrlForRaster(bgImage) : Promise.resolve(bgImage),
+  ]);
+  return { ...p, logo: logoInlined || "", bgImage: bgInlined || "" };
+}
+
+/** Build SVG string suitable for canvas rasterization (logo/bg as data URLs). */
+export async function buildExportSvgStringForRaster({
+  size,
+  qrProps,
+  frameSvgUrl,
+  frameLayout,
+}) {
+  const inlined = await inlineQrRasterAssetsForExport(qrProps);
+  return buildExportSvgString({
+    size,
+    qrProps: inlined,
+    frameSvgUrl,
+    frameLayout,
+  });
+}
+
+export async function buildExportSvgString({ size, qrProps, frameSvgUrl, frameLayout }) {
   if (!frameSvgUrl) return buildQrSvg({ size, ...qrProps });
 
   const res = await fetch(frameSvgUrl, { cache: "force-cache" });
@@ -19,13 +74,15 @@ async function buildExportSvgString({ size, qrProps, frameSvgUrl }) {
   const vb = extractSvgViewBox(frameText) || { x: 0, y: 0, w: size, h: size };
   const frameInner = extractSvgInner(frameText);
 
-  const slot = computeFrameSlot(vb);
+  const slot = computeFrameSlot(vb, frameLayout);
   const qrBase = 1000;
   const qrInner = extractSvgInner(buildQrSvg({ size: qrBase, ...qrProps }));
 
-  const scale = Math.min(slot.w / qrBase, slot.h / qrBase);
-  const tx = slot.x + (slot.w - qrBase * scale) / 2;
-  const ty = slot.y + (slot.h - qrBase * scale) / 2;
+  const { scale, tx, ty } = computeFramedQrTransform(
+    slot,
+    qrBase,
+    frameLayout?.frameQrScale
+  );
 
   return `
     <svg xmlns="http://www.w3.org/2000/svg"
@@ -40,7 +97,7 @@ async function buildExportSvgString({ size, qrProps, frameSvgUrl }) {
   `.trim();
 }
 
-async function svgToRasterObjectUrl({ svgString, size, mimeType, backgroundColor }) {
+export async function svgToRasterObjectUrl({ svgString, size, mimeType, backgroundColor }) {
   const blob = new Blob([svgString], { type: "image/svg+xml;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   try {
@@ -69,7 +126,7 @@ async function svgToRasterObjectUrl({ svgString, size, mimeType, backgroundColor
   }
 }
 
-function downloadUrl({ url, filename }) {
+export function downloadUrl({ url, filename }) {
   const a = document.createElement("a");
   a.href = url;
   a.download = filename;
@@ -84,6 +141,7 @@ export function useQrDownload({
   size,
   qrProps,
   frameSvgUrl,
+  frameLayout,
   format = "png",
 }) {
   useEffect(() => {
@@ -92,10 +150,30 @@ export function useQrDownload({
     (async () => {
       let svgString;
       try {
-        svgString = await buildExportSvgString({ size, qrProps, frameSvgUrl });
+        if (format === "svg") {
+          svgString = await buildExportSvgString({
+            size,
+            qrProps,
+            frameSvgUrl,
+            frameLayout,
+          });
+        } else {
+          svgString = await buildExportSvgStringForRaster({
+            size,
+            qrProps,
+            frameSvgUrl,
+            frameLayout,
+          });
+        }
       } catch {
-        // If frame export fails for any reason, fall back to plain QR export.
-        svgString = buildQrSvg({ size, ...qrProps });
+        try {
+          svgString =
+            format === "svg"
+              ? buildQrSvg({ size, ...qrProps })
+              : await buildExportSvgStringForRaster({ size, qrProps, frameSvgUrl: "" });
+        } catch {
+          svgString = buildQrSvg({ size, ...qrProps });
+        }
       }
 
       if (format === "svg") {
@@ -131,6 +209,6 @@ export function useQrDownload({
         // no-op: download failures should not break UI
       })
       .finally(() => setDownload(false));
-  }, [download, setDownload, size, qrProps, frameSvgUrl, format]);
+  }, [download, setDownload, size, qrProps, frameSvgUrl, frameLayout, format]);
 }
 

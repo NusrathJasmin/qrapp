@@ -6,6 +6,9 @@ import InfoSelection from "../../components/BusinessCard/InfoSelection";
 import Result from "../../components/BusinessCard/Result/Result";
 import { QRContext } from "../../Context/QRContext";
 import ModernButton from "../../components/ui/ModernButton";
+import PdfForm from "../../components/Home/PdfForm";
+import PdfGallryPreview from "../../components/BusinessCard/Result/PdfGallryPreview";
+import PdfGalleryForm from "../../components/Home/PdfGalleryForm";
 
 function EditContent() {
   
@@ -13,12 +16,14 @@ function EditContent() {
   const [activeView, setActiveView] = useState("content");
 
   return (
-    <section className="w-full h-auto">
-      <div className="h-full bg-[#f7f5ff] rounded-3xl border border-slate-200/60 shadow-sm pb-10">
+    <section className="w-full min-w-0 h-auto">
+      <div className="h-full min-w-0 bg-[#f7f5ff] rounded-3xl border border-slate-200/60 shadow-sm overflow-hidden pb-10">
         {QRType === "URL" ? (
-          <div className="flex gap-4 lg:gap-6 px-4 md:px-6 pt-6 flex-col md:flex-row">
-            <InitialForm />
-            <div className="w-full md:w-2/6 shadow-xl bg-white rounded-3xl border border-slate-200/70 p-5 md:p-5 shrink-0">
+          <div className="flex min-w-0 gap-4 lg:gap-6 px-4 md:px-6 pt-6 flex-col md:flex-row">
+            <div className="min-w-0 flex-1">
+              <InitialForm />
+            </div>
+            <div className="w-full min-w-0 md:w-2/6 md:max-w-md md:shrink-0 shadow-xl bg-white rounded-3xl border border-slate-200/70 p-5 md:p-5">
               <QRCustomization />
             </div>
           </div>
@@ -60,6 +65,22 @@ function EditContent() {
               </div>
             </div>
           </>
+        ) : null}
+        {QRType === "PDF" ? (
+          <div className="flex gap-4 lg:gap-6 px-4 md:px-6 pt-6 flex-col md:flex-row">
+            <PdfForm />
+            <div className="w-full md:w-2/6 shadow-xl bg-white rounded-3xl border border-slate-200/70 p-5 md:p-6">
+              <QRCustomization />
+            </div>
+          </div>
+        ) : null}
+        {QRType === "PDF Gallery" ? (
+          <div className="flex gap-4 lg:gap-6 px-4 md:px-6 pt-6 flex-col md:flex-row">
+            <PdfGalleryForm />
+            <div className="w-full md:w-2/6 shadow-xl bg-white rounded-3xl border border-slate-200/70 p-5 md:p-6">
+              <PdfGallryPreview />
+            </div>
+          </div>
         ) : null}
       </div>
     </section>
