@@ -12,7 +12,6 @@ import insta from "../assets/images/Templates/insta.jpg";
 import Youtube from "../assets/images/Templates/youtube.jpeg";
 import whatsappLogo from "../assets/images/Templates/whatsapp.jpeg";
 import Linkedin from "../assets/images/Templates/linkedin.png";
-import { v4 as uuidv4 } from "uuid";
 
 export const FormContext = createContext();
 

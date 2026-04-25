@@ -6,11 +6,11 @@ import { authAxios } from "../../axiosInstance";
 import { useParams } from "react-router-dom";
 
 // Custom Icon (optional)
-const customIcon = new L.Icon({
-  iconUrl: "https://cdn-icons-png.flaticon.com/512/684/684908.png", 
-  iconSize: [32, 32], // Adjust icon size
-  iconAnchor: [16, 32], // Center the icon on the marker
-});
+// const customIcon = new L.Icon({
+//   iconUrl: "https://cdn-icons-png.flaticon.com/512/684/684908.png", 
+//   iconSize: [32, 32], // Adjust icon size
+//   iconAnchor: [16, 32], // Center the icon on the marker
+// });
 
 // Component to Fit Bounds
 const FitBounds = ({ locations }) => {

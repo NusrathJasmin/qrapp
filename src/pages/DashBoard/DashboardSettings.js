@@ -4,7 +4,6 @@ import Swal from "sweetalert2";
 import DashboardSettingsContext from "../../Context/DashboardSettingsContext";
 import { QRContext } from "../../Context/QRContext";
 import StylePopup from "../../components/popup/StyleOptionsModal";
-import QrPreviewSvg from "../../components/QRTypes/Simple/QrPreviewSvg";
 
 function DashboardSettings() {
   const navigate = useNavigate();
@@ -48,35 +47,35 @@ function DashboardSettings() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [styleOpen]);
 
-  const defaultQrPreview = useMemo(() => {
-    if (!defaultQrProps) return null;
-    const data = "https://qrapp.local/preview";
-    return {
-      frameSvgUrl: defaultQrProps.frameSvgUrl || "",
-      frameLayout: {
-        frameQrInsetRatio: defaultQrProps.frameQrInsetRatio,
-        frameQrOffsetX: defaultQrProps.frameQrOffsetX,
-        frameQrOffsetY: defaultQrProps.frameQrOffsetY,
-        frameQrScale: defaultQrProps.frameQrScale,
-      },
-      qrProps: {
-        data,
-        dotColor: defaultQrProps.color,
-        bgColor: defaultQrProps.bgColor,
-        dotType: defaultQrProps.dotType,
-        cornerSquareType: defaultQrProps.cornerSquareType,
-        cornerSquareColor: defaultQrProps.cornerSquareColor,
-        cornerDotType: defaultQrProps.cornerDotType,
-        cornerDotColor: defaultQrProps.cornerDotColor,
-        qrOutlineShape: defaultQrProps.qrOutlineShape,
-        qrOutlineColor: defaultQrProps.qrOutlineColor,
-        qrOutlineThickness: defaultQrProps.qrOutlineThickness,
-        qrOutlineDasharray: defaultQrProps.qrOutlineDasharray,
-        qrOutlineRound: defaultQrProps.qrOutlineRound,
-        logo: defaultQrProps.logo,
-      },
-    };
-  }, [defaultQrProps]);
+  // const defaultQrPreview = useMemo(() => {
+  //   if (!defaultQrProps) return null;
+  //   const data = "https://qrapp.local/preview";
+  //   return {
+  //     frameSvgUrl: defaultQrProps.frameSvgUrl || "",
+  //     frameLayout: {
+  //       frameQrInsetRatio: defaultQrProps.frameQrInsetRatio,
+  //       frameQrOffsetX: defaultQrProps.frameQrOffsetX,
+  //       frameQrOffsetY: defaultQrProps.frameQrOffsetY,
+  //       frameQrScale: defaultQrProps.frameQrScale,
+  //     },
+  //     qrProps: {
+  //       data,
+  //       dotColor: defaultQrProps.color,
+  //       bgColor: defaultQrProps.bgColor,
+  //       dotType: defaultQrProps.dotType,
+  //       cornerSquareType: defaultQrProps.cornerSquareType,
+  //       cornerSquareColor: defaultQrProps.cornerSquareColor,
+  //       cornerDotType: defaultQrProps.cornerDotType,
+  //       cornerDotColor: defaultQrProps.cornerDotColor,
+  //       qrOutlineShape: defaultQrProps.qrOutlineShape,
+  //       qrOutlineColor: defaultQrProps.qrOutlineColor,
+  //       qrOutlineThickness: defaultQrProps.qrOutlineThickness,
+  //       qrOutlineDasharray: defaultQrProps.qrOutlineDasharray,
+  //       qrOutlineRound: defaultQrProps.qrOutlineRound,
+  //       logo: defaultQrProps.logo,
+  //     },
+  //   };
+  // }, [defaultQrProps]);
 
   return (
     <div className="w-full flex flex-col p-5 md:p-6">

@@ -1,9 +1,13 @@
 import { useState } from 'react';
 import AuthPopUp from '../popup/authentificationPopUp';
+import { getHostInfo } from "../../helpers/hostMode";
 
 const Header = ({ dark }) => {
   const [isPopupOpen, setPopupOpen] = useState(false);
   const [action, setAction] = useState('');
+  const { isSubdomain } = getHostInfo();
+  const primaryAction = isSubdomain ? "login" : "signup";
+  const buttonLabel = isSubdomain ? "Log in" : "Sign up";
   
   const openPopup = (actionType) => {
     setAction(actionType);  
@@ -23,17 +27,10 @@ const Header = ({ dark }) => {
         <div className="button landing-header-buttons">
           <button
             type="button"
-            className="landing-btn landing-btn-outline"
-            onClick={() => openPopup('signup')}
-          >
-            Sign up
-          </button>
-          <button
-            type="button"
             className="landing-btn landing-btn-primary"
-            onClick={() => openPopup('login')}
+            onClick={() => openPopup(primaryAction)}
           >
-            Log in
+            {buttonLabel}
           </button>
         </div>
       </div>

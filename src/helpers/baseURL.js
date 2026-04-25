@@ -2,7 +2,7 @@ const baseURLFunc = () => {
 	const url = window.location.origin.split(':3000')[0];
 	// console.log(url)
 	if (!process.env.NODE_ENV || process.env.NODE_ENV === 'development') {
-		return `${url}:8002`;
+		return process.env.REACT_APP_API_URL;
 	}
 		return url;
 	

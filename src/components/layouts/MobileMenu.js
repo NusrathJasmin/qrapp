@@ -1,11 +1,14 @@
 import { useState } from "react";
-import logo from "../../assets/images/logo/logo.png";
 import AuthPopUp from "../popup/authentificationPopUp";
+import { getHostInfo } from "../../helpers/hostMode";
 
 const MobileMenu = () => {
   const [isPopupOpen, setPopupOpen] = useState(false);
   const [action, setAction] = useState("");
   const [toggle, setToggle] = useState(false);
+  const { isSubdomain } = getHostInfo();
+  const authAction = isSubdomain ? "login" : "signup";
+  const authLabel = isSubdomain ? "Login" : "Signup";
 
   const openPopup = (actionType) => {
     setAction(actionType);
@@ -44,17 +47,22 @@ const MobileMenu = () => {
               <a href="#home" className="cursor-pointer">Home</a>
             </li>
             <li>
-              <a href="#about" className="cursor-pointer">About</a>
+              <a href="#qr-solutions" className="cursor-pointer">What you can build</a>
             </li>
             <li>
-              <a href="#service" className="cursor-pointer">Contact</a>
+              <a
+                className="cursor-pointer"
+                href="mailto:mail@abacitechs.com"
+                rel="noopener noreferrer"
+              >
+                Contact
+              </a>
             </li>
 
             <li>
-              <a onClick={() => openPopup("signup")} className="cursor-pointer">Signup</a>
-            </li>
-            <li>
-              <a onClick={() => openPopup("login")} className="cursor-pointer">Login</a>
+              <a onClick={() => openPopup(authAction)} className="cursor-pointer">
+                {authLabel}
+              </a>
             </li>
           </ul>
         </div>

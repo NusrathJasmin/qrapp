@@ -1,6 +1,4 @@
 import React, { createContext, useMemo, useState } from "react";
-import PropTypes from "prop-types";
-import Password from "../pages/ResultPages/BusinessCard/Password";
 
 const TemplateContext = createContext({});
 

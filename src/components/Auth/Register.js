@@ -4,9 +4,13 @@ import Spinner from "../HelperComponents/spinner";
 import { useForm } from "react-hook-form";
 import { publicAxios } from "../../axiosInstance";
 import { toast } from "react-toastify";
+import {
+  buildTenantUrl,
+  extractSubdomainFromSignupResponse,
+} from "../../helpers/hostMode";
 import "../../assets/css/Authentication/AuthForms.css";
 
-const Register = ({ email, setAction }) => {
+const Register = ({ email, setAction, showLoginSwitch = true }) => {
   const [waitingForAxios, setWaitingForAxios] = useState(false);
 
   const {
@@ -19,8 +23,15 @@ const Register = ({ email, setAction }) => {
     setWaitingForAxios(true);
     publicAxios
       .post("/public_api/register", data)
-      .then(() => {
+      .then((response) => {
+        setWaitingForAxios(false);
         toast.success("You're ready to go!");
+        const subdomain = extractSubdomainFromSignupResponse(response, data.email);
+        const redirectUrl = buildTenantUrl(subdomain);
+        if (redirectUrl) {
+          window.location.assign(redirectUrl);
+          return;
+        }
         setAction("login");
       })
       .catch((error) => {
@@ -33,7 +44,7 @@ const Register = ({ email, setAction }) => {
   };
 
   const fields = [
-    { id: "reg-email", name: "email", label: "Email", type: "email", required: true, readOnly: true },
+    { id: "reg-email", name: "email", label: "Email", type: "email", required: true },
     { id: "reg-first", name: "first_name", label: "First name", type: "text", required: true },
     { id: "reg-last", name: "last_name", label: "Last name", type: "text", required: true },
     { id: "reg-org", name: "organization", label: "Organization", type: "text", required: true },
@@ -53,12 +64,14 @@ const Register = ({ email, setAction }) => {
   return (
     <div className="auth-form-wrap auth-form-wrap--register">
       <div className="auth-form-header">
-        <p className="auth-form-switch">
-          Already have an account?{" "}
-          <button type="button" className="auth-form-link" onClick={() => setAction("login")}>
-            Log in
-          </button>
-        </p>
+        {showLoginSwitch && (
+          <p className="auth-form-switch">
+            Already have an account?{" "}
+            <button type="button" className="auth-form-link" onClick={() => setAction("login")}>
+              Log in
+            </button>
+          </p>
+        )}
         <h2 className="auth-form-title">Company details</h2>
       </div>
       <form onSubmit={handleSubmit(onSubmit)} className="auth-form " noValidate>

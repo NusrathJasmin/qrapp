@@ -15,7 +15,7 @@ const VERIFY_OTP_ENDPOINT = "users_api/login";
 
 const OTP_LENGTH = 6;
 
-const LoginForm = ({ setAction }) => {
+const LoginForm = ({ setAction, showSignupSwitch = true }) => {
   const navigate = useNavigate();
   const { setUser, setUserData, setLoggedIn, userData } = useContext(AuthContext);
   const [waitingForAxios, setWaitingForAxios] = useState(false);
@@ -119,12 +119,14 @@ const LoginForm = ({ setAction }) => {
   return (
     <div className="auth-form-wrap">
       <div className="auth-form-header">
-        <p className="auth-form-switch">
-          Not a member?{" "}
-          <button type="button" className="auth-form-link" onClick={() => setAction("signup")}>
-            Register now
-          </button>
-        </p>
+        {/* {showSignupSwitch && (
+          <p className="auth-form-switch">
+            Not a member?{" "}
+            <button type="button" className="auth-form-link" onClick={() => setAction("signup")}>
+              Register now
+            </button>
+          </p>
+        )} */}
         <h2 className="auth-form-title">Welcome to QRApp</h2>
       </div>
       <form onSubmit={handleSubmit(onSubmit)} className="auth-form" noValidate>
@@ -185,13 +187,13 @@ const LoginForm = ({ setAction }) => {
           </button>
         )}
       </form>
-      <button
+      {/* <button
         type="button"
         className="auth-form-link-text"
         onClick={() => setAction("forgotpassword")}
       >
         Forgot password?
-      </button>
+      </button> */}
     </div>
   );
 };

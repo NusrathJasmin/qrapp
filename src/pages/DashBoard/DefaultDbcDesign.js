@@ -11,7 +11,6 @@ import TemplateContext from "../../Context/TemplateContext";
 
 function DefaultDbcDesign() {
   const navigate = useNavigate();
-  const location = useLocation();
   const { setQRType } = useContext(QRContext);
   const { setItems } = useContext(FormContext);
   const { setTempData } = useContext(TemplateContext);

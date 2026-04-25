@@ -1,7 +1,6 @@
 // import Head from "next/head";
 import { Fragment, useEffect } from "react";
 import ImageView from "../popup/ImageView";
-import VideoPopup from "../popup/VideoPopup";
 import {
   dataImage,
   hashtag_,
@@ -26,7 +25,6 @@ const Layout = ({ children }) => {
       </Head> */}
       <PreLoader />
       <ImageView />
-      <VideoPopup />
       <div className="orido_tm_all_wrap" data-magic-cursor="show">
         {children}
       </div>

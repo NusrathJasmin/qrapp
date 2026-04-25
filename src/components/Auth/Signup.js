@@ -9,7 +9,7 @@ const blockedDomains = [
   "gmail.com", "yahoo.com", "outlook.com", "hotmail.com", "aol.com", "icloud.com",
 ];
 
-const CreateAccountForm = ({ setAction, setEmail }) => {
+const CreateAccountForm = ({ setAction, setEmail, showLoginSwitch = true }) => {
   const [waitingForAxios, setWaitingForAxios] = useState(false);
 
   const {
@@ -45,12 +45,14 @@ const CreateAccountForm = ({ setAction, setEmail }) => {
   return (
     <div className="auth-form-wrap">
       <div className="auth-form-header">
-        <p className="auth-form-switch">
-          Already a member?{" "}
-          <button type="button" className="auth-form-link" onClick={() => setAction("login")}>
-            Log in
-          </button>
-        </p>
+        {showLoginSwitch && (
+          <p className="auth-form-switch">
+            Already a member?{" "}
+            <button type="button" className="auth-form-link" onClick={() => setAction("login")}>
+              Log in
+            </button>
+          </p>
+        )}
         <h2 className="auth-form-title">Welcome to QRApp</h2>
       </div>
       <form onSubmit={handleSubmit(onSubmit)} className="auth-form" noValidate>

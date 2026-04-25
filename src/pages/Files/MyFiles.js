@@ -7,17 +7,17 @@ import { authAxios, authAxiosFileUpload } from "../../axiosInstance";
 import { baseURL } from "../../helpers/baseURL";
 import deleteIcon from "../../assets/images/svg/QR/delete.svg";
 
-const formatSize = (bytes) => {
-  if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
-  const units = ["B", "KB", "MB", "GB"];
-  let i = 0;
-  let size = bytes;
-  while (size >= 1024 && i < units.length - 1) {
-    size /= 1024;
-    i += 1;
-  }
-  return `${size.toFixed(size >= 10 || i === 0 ? 0 : 1)} ${units[i]}`;
-};
+// const formatSize = (bytes) => {
+//   if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
+//   const units = ["B", "KB", "MB", "GB"];
+//   let i = 0;
+//   let size = bytes;
+//   while (size >= 1024 && i < units.length - 1) {
+//     size /= 1024;
+//     i += 1;
+//   }
+//   return `${size.toFixed(size >= 10 || i === 0 ? 0 : 1)} ${units[i]}`;
+// };
 
 function resolveMediaUrl(raw) {
   const s = String(raw || "").trim();

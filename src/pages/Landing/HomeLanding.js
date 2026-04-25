@@ -3,12 +3,15 @@ import AuthPopUp from "../../components/popup/authentificationPopUp.js";
 import { useNavigate } from "react-router-dom";
 import AuthContext from "../../Context/AuthContext.js";
 import { authAxios } from "../../axiosInstance.js";
+import { getPreferredAuthAction, getHostInfo } from "../../helpers/hostMode";
 
 const HomeLanding = () => {
   const [modalShow, setModalShow] = useState(false);
   const [action, setAction] = useState("");
   const { setUser, setUserData, setLoggedIn } = useContext(AuthContext);
   const navigate = useNavigate();
+  const preferredAction = getPreferredAuthAction();
+  const { isSubdomain } = getHostInfo();
 
   const setLogOut = () => {
     navigate("/");
@@ -64,9 +67,12 @@ const HomeLanding = () => {
               <button
                 type="button"
                 className="landing-simple-cta"
-                onClick={() => setModalShow(true)}
+                onClick={() => {
+                  setAction(preferredAction);
+                  setModalShow(true);
+                }}
               >
-                Get Started
+                {isSubdomain ? "Log in" : "Get Started"}
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <line x1="5" y1="12" x2="19" y2="12" />
                   <polyline points="12 5 19 12 12 19" />

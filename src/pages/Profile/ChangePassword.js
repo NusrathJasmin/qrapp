@@ -7,8 +7,6 @@ import ModernButton from "../../components/ui/ModernButton";
 import PasswordInput from "../../components/PasswordInput";
 
 function ChangePassword() {
-  const [loading, setLoading] = useState(false);
-  const { userData, setUserData } = useContext(AuthContext);
   const [waitingForAxios, setWaitingForAxios] = useState(false);
 
   const {
@@ -18,16 +16,6 @@ function ChangePassword() {
     formState: { errors },
   } = useForm();
 
-  const onSubmit = (data) => {
-    setLoading(true);
-    console.log("Form Data:", data);
-
-    // Simulate an API request
-    // setTimeout(() => {
-    //   setLoading(false);
-    //   alert("Password changed successfully!");
-    // }, 1500);
-  };
   const changePasswordHandler = (data) => {
     setWaitingForAxios(true);
     const url = "api/users_api/changepassword";

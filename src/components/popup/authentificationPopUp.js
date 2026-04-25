@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Player } from "@lottiefiles/react-lottie-player";
 import qr_lottie from "../../assets/lottie/QR-lottie.json";
@@ -8,26 +8,147 @@ import ForgotPasswordForm from "../Auth/ForgotPassword";
 import OtpValidation from "../Auth/OtpValidation";
 import ChangePassword from "../Auth/ChangePassword";
 import Register from "../Auth/Register";
+import Spinner from "../HelperComponents/spinner";
+import { publicAxios } from "../../axiosInstance";
+import { getHostInfo, getPreferredAuthAction } from "../../helpers/hostMode";
 
 const AuthPopUp = ({ action, setAction, open, close }) => {
   const [emailforRegistration, setEmail] = useState("");
+  const [validationState, setValidationState] = useState({
+    checking: false,
+    isValid: null,
+    message: "",
+  });
+  const { isSubdomain, subdomain } = getHostInfo();
+  const authMode = isSubdomain ? "loginOnly" : "signupOnly";
+  const preferredAction = getPreferredAuthAction();
+
+  const requestedAction = action || preferredAction;
+  const effectiveAction =
+    authMode === "loginOnly" && ["signup", "register"].includes(requestedAction)
+      ? "login"
+      : authMode === "signupOnly" &&
+        ["login", "forgotpassword", "otp", "passwordchange"].includes(
+          requestedAction
+        )
+      ? "signup"
+      : requestedAction;
+
+  const validateSubdomain = useCallback(async () => {
+    if (!isSubdomain) {
+      setValidationState({ checking: false, isValid: true, message: "" });
+      return;
+    }
+
+    if (!subdomain) {
+      setValidationState({
+        checking: false,
+        isValid: false,
+        message: "Invalid workspace URL. Please check your subdomain.",
+      });
+      return;
+    }
+
+    setValidationState({ checking: true, isValid: null, message: "" });
+    try {
+      const response = await publicAxios.post("/public_api/check_subdomain", {
+        subdomain,
+      });
+      const isValid = Boolean(response?.data?.is_valid);
+      setValidationState({
+        checking: false,
+        isValid,
+        message: response?.data?.message || "",
+      });
+    } catch (error) {
+      setValidationState({
+        checking: false,
+        isValid: false,
+        message:
+          error?.response?.data?.message ||
+          "Workspace not found for this subdomain.",
+      });
+    }
+  }, [isSubdomain, subdomain]);
+
+  useEffect(() => {
+    if (!open) return;
+    validateSubdomain();
+  }, [open, validateSubdomain]);
 
   const renderForm = () => {
-    switch (action) {
+    if (authMode === "loginOnly" && validationState.checking) {
+      return (
+        <div className="auth-form-wrap">
+          <div className="auth-form-header">
+            <h2 className="auth-form-title">Checking workspace</h2>
+          </div>
+          <div style={{ display: "flex", justifyContent: "center" }}>
+            <Spinner />
+          </div>
+        </div>
+      );
+    }
+
+    if (authMode === "loginOnly" && validationState.isValid === false) {
+      return (
+        <div className="auth-form-wrap">
+          <div className="auth-form-header">
+            <h2 className="auth-form-title">Workspace unavailable</h2>
+          </div>
+          <p className="auth-form-switch">
+            {validationState.message ||
+              "This subdomain is not registered. Please contact support."}
+          </p>
+          <button
+            type="button"
+            className="auth-form-submit"
+            onClick={validateSubdomain}
+          >
+            Retry
+          </button>
+        </div>
+      );
+    }
+
+    switch (effectiveAction) {
       case "forgotpassword":
         return <ForgotPasswordForm setAction={setAction} />;
       case "signup":
-        return <CreateAccountForm setAction={setAction} setEmail={setEmail} />;
+        return (
+          <CreateAccountForm
+            setAction={setAction}
+            setEmail={setEmail}
+            showLoginSwitch={authMode !== "signupOnly"}
+          />
+        );
       case "login":
-        return <LoginForm setAction={setAction} />;
+        return <LoginForm setAction={setAction} showSignupSwitch={authMode !== "loginOnly"} />;
       case "otp":
         return <OtpValidation setAction={setAction} />;
       case "passwordchange":
         return <ChangePassword setAction={setAction} />;
       case "register":
-        return <Register email={emailforRegistration} setAction={setAction} />;
+        return (
+          <Register
+            email={emailforRegistration}
+            setAction={setAction}
+            showLoginSwitch={authMode !== "signupOnly"}
+          />
+        );
       default:
-        return <LoginForm setAction={setAction} />;
+        return effectiveAction === "signup" ? (
+          <CreateAccountForm
+            setAction={setAction}
+            setEmail={setEmail}
+            showLoginSwitch={authMode !== "signupOnly"}
+          />
+        ) : (
+          <LoginForm
+            setAction={setAction}
+            showSignupSwitch={authMode !== "loginOnly"}
+          />
+        );
     }
   };
 

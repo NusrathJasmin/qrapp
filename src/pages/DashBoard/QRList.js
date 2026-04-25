@@ -58,7 +58,6 @@ function QRList({ id = null }) {
     typeof userData?.user_type === "string" &&
     userData.user_type.trim().toLowerCase() === "admin";
   const {
-    updateQRProps,
     setEditItem,
     setEdit,
     setQrName,
@@ -84,12 +83,6 @@ function QRList({ id = null }) {
         refreshList();
       })
       .catch(() => toast.error("Error updating QR"));
-  };
-
-  const handleEditName = (rowData) => {
-    setQrName(rowData.name);
-    setEditItem(rowData.id);
-    setEditName(true);
   };
 
 

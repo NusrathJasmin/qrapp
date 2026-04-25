@@ -8,10 +8,6 @@ import DashBoard from "../pages/DashBoard/DashBoard";
 import ResultPages from "../pages/ResultPages/BusinessCard/index";
 import EditPages from "../pages/Edit/EditPages";
 import Analytics from "../pages/DashBoard/Analytics";
-import TestPage from "../pages/chatbot/test";
-import TagList from "../pages/chatbot/test2";
-import EditForm from "../pages/chatbot/Edit";
-import ParkingApp from "../pages/chatbot/Parking";
 import DefaultDbcDesign from "../pages/DashBoard/DefaultDbcDesign";
 import MyFiles from "../pages/Files/MyFiles";
 import ActivateAccount from "../pages/ActivateAccount";
@@ -86,10 +82,6 @@ const authProtectedRoutes = [
 const publicRoutes = [
   { path: "/", component: <LandingPage /> },
   { path: "/activate-account", component: <ActivateAccount /> },
-
-  { path: "/test", component: <ParkingApp /> },
-  { path: "/taglist", component: <TagList /> },
-  { path: "/edit", component: <EditForm /> }
   
 
 

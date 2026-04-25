@@ -1,4 +1,3 @@
-import { cornerSquareTypes } from "qr-code-styling";
 import React, { createContext, useState } from "react";
 import { initialEventTicketHomeState } from "../helpers/eventTicketFormDefaults";
 

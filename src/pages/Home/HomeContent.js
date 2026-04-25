@@ -1,5 +1,5 @@
 import React, { useContext } from "react";
-import { useState, useEffect } from "react";
+import { useState,  } from "react";
 import { CopyToClipboard } from "react-copy-to-clipboard";
 import QRTypeSelection from "../../components/Home/QRTypeSelection";
 import InitialForm from "../../components/Home/InitialForm";

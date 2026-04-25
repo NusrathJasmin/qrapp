@@ -6,38 +6,22 @@ import { QRContext } from "../../../Context/QRContext";
 import copy from "../../../assets/images/svg/QR/copy.svg";
 import eye from "../../../assets/images/svg/QR/eye.svg";
 import qr from "../../../assets/images/svg/QR/qr.svg";
-import office from "../../../assets/images/Templates/office.jpg";
 import "../test.css";
 import QRCustomization from "../../Home/DefaultQR";
-import SaveUrlModal from "../SaveModal";
-import TemplateOne from "../../TemplateModel/TemplateOne";
 import TemplateContext from "../../../Context/TemplateContext";
-import TemplateTWo from "../../TemplateModel/TemplateTwo";
-import {
-  Navigate,
-  useLocation,
-  useNavigate,
-  useParams,
-} from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { authAxios } from "../../../axiosInstance";
-import TemplateThree from "../../TemplateModel/TemplateThree";
-import GenerateVCard from "./AddToContact";
-import Template from "../../TemplateModel/Template";
-import ModernButton from "../../ui/ModernButton";
 import AuthContext from "../../../Context/AuthContext";
 import PdfTemplateModel from "../../TemplateModel/PdfTemplate";
 
 function PdfGallryPreview() {
   const [qrShow, setQRShow] = useState(false);
-  const [isModalOpen, setModalOpen] = useState(false);
-  const { items, previewItems, designColor, resetToInitialState } =
+  const { items, previewItems, resetToInitialState } =
     useContext(FormContext);
-  const [save, setSave] = useState(false);
-  const { updateLink, setpathEnd, edit, setEdit, resetState } =
+  const { updateLink, setpathEnd, setEdit, resetState } =
     useContext(QRContext);
   const { userData } = useContext(AuthContext);
 
-  const { id } = useParams();
   const location = useLocation();
   const isDefaultDbcMode =
     location.state?.mode === "default-dbc-design" ||
@@ -67,14 +51,6 @@ function PdfGallryPreview() {
   const defaultLinkPrefix = "89.167.102.77:3000/pages/";
   const { tempData } = useContext(TemplateContext);
   console.log(tempData, "template context");
-
-  const openModal = () => {
-    setModalOpen(true);
-  };
-
-  const closeModal = () => {
-    setModalOpen(false);
-  };
 
   return (
     <div className="w-full bg-white rounded-3xl border border-slate-200/70 shadow-xl flex flex-col overflow-hidden">      {/* Link + copy */}

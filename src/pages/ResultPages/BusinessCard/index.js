@@ -4,16 +4,10 @@ import { authAxios, publicAxios } from "../../../axiosInstance";
 import { FormContext } from "../../../Context/DataContext";
 import { QRContext } from "../../../Context/QRContext";
 import urlMaker, { resolveUserMediaFileUrl } from "../../../helpers/UrlMaker";
-import TemplateOne from "../../../components/TemplateModel/TemplateOne";
-import TemplateTWo from "../../../components/TemplateModel/TemplateTwo";
-import TemplateThree from "../../../components/TemplateModel/TemplateThree";
 import Spinner from "../../../components/HelperComponents/spinner";
 import TemplateContext from "../../../Context/TemplateContext";
 import GenerateVCard from "../../../components/BusinessCard/Result/AddToContact";
 import Password from "./Password";
-import QRCustomization from "../../../components/Home/DefaultQR";
-import QrGenerator from "../../../components/QRGenerator/QrGenerator";
-import SimpleQRCodeGenerator from "../../../components/QRTypes/Simple";
 import Template from "../../../components/TemplateModel/Template";
 import PdfTemplateModel, {
   normalizeResultPage,
@@ -776,7 +770,7 @@ function ResultPages() {
         await setData(data);
       })
       .catch((error) => {
-        if (error.status == "400") {
+        if (error.status === "400") {
           setPasscodeIncorrect({
             status: "true",
             message: "Please enter a valid passcode",
@@ -915,6 +909,7 @@ function ResultPages() {
               <ProductTemplate items={responseData} fromPublicPage={true} />
             ) : pageType === "feedback" ? (
               <SmartFeedbackPreview
+                shortUrlCode={pageId}
                 feedback={
                   responseData?.smart_feedback ||
                   responseData?.feedback ||

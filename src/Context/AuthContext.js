@@ -2,7 +2,6 @@ import React, { createContext, useEffect, useMemo, useState } from "react";
 import PropTypes from "prop-types";
 import { useLocation, useNavigate } from "react-router-dom";
 import { authAxios, updateToken } from "../axiosInstance";
-import Cookies from "js-cookie"; // Moved up
 const AuthContext = createContext({});
 
 export const AuthContextProvider = ({ children }) => {
